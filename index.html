@@ -344,7 +344,7 @@ function ui(){
     $('s3').classList.add('on');$('q').textContent='감정을 읽는 중';$('read').innerHTML='';$('adj').innerHTML='';$('tools').innerHTML='';
   }else{
     $('s3').classList.add('on');$('q').textContent='당신의 감정이에요';$('sub').textContent='그대로 써도 좋아요';
-    $('nmrow').style.display='flex';setAutoName();$('next').textContent='이 감정으로 완성';$('next').disabled=false;
+    $('nmrow').style.display='flex';setAutoName();$('next').textContent='LIVE에서 사람 만나기';$('next').disabled=false;
     $('read').innerHTML=S.A.unknown?'<span>말로 옮기기 어려운 감정</span>':S.T.keys.slice(0,3).map(k=>`<span>${k}</span>`).join('');
     tools();
   }
@@ -496,7 +496,12 @@ $('adj').onclick=e=>{
 };
 $('re').onclick=regen;
 $('back').onclick=()=>{S.step=0;ui()};
-$('next').onclick=()=>{if(S.step===0)generate();else if(S.step===2)finish()};
+$('next').onclick=()=>{if(S.step===0)generate();else if(S.step===2)goLive()};
+// 편집 화면 → 완료 확인 화면 없이 바로 LIVE (저장·이동 로직은 기존 meetgo 와 동일)
+function goLive(){
+  if(!$('nm2').value.trim()){$('nm2').value=autoName();$('nm2').dataset.auto='1'}
+  if(!save($('nm2').value)){const b=$('next');b.textContent='저장하지 못했어요 · 다시 눌러주세요';setTimeout(()=>{if(S.step===2)b.textContent='LIVE에서 사람 만나기'},2500);return}
+  draftClear();try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch()}
 
 function vector(P){
   const T=P.T,m=P.m;
