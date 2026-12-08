@@ -1,11 +1,11 @@
 /* EMOTION MATCH — 체험용 모의 매칭 (서버 없음)
    - 다른 사용자는 모두 테스트용 가짜 데이터이며 화면마다 '체험용'으로 표시한다.
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
-import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796900000';
-import {simScore,SIM_NOTE} from './sim.js?v=1796900000';
+import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796910000';
+import {simScore,SIM_NOTE} from './sim.js?v=1796910000';
 const $=id=>document.getElementById(id);
 const KEY='em_match';
-const IMG=n=>`assets/cut/char_${String(n).padStart(2,"0")}.webp?v=1796900000`;
+const IMG=n=>`assets/cut/char_${String(n).padStart(2,"0")}.webp?v=1796910000`;
 const NAMES=CNAME;
 const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 // 테스트용 사용자 (실제 사람이 아님)
@@ -110,6 +110,8 @@ const css=document.createElement('style');css.textContent=`
 #mt .sw small{display:block;font-size:12px;color:var(--mute);margin-top:3px}
 #mt .sheet{background:rgba(255,255,255,.92);border-radius:24px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:8px;flex:none}
 #mt .sheet p{margin:0;font-size:14px;line-height:1.5}
+#sheetbox .sheet{position:fixed;left:50%;bottom:88px;width:min(440px,calc(100% - 32px));transform:translateX(-50%);z-index:30;box-shadow:0 12px 40px rgba(0,0,0,.18);animation:shup .22s ease-out}
+@keyframes shup{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 #mt .segw{display:flex;justify-content:center;padding:6px 16px 0;flex:none}
 #mt .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(27,26,25,.06)}
 #mt .seg button{border:none;background:none;border-radius:999px;padding:8px 16px;font-size:13px;font-family:inherit;color:var(--mute)}
@@ -381,7 +383,7 @@ const sheetHTML=(m)=>{
   return`<div class="sheet"><div style="display:flex;gap:12px;align-items:center">${CV(u,'lite','64px')}<div style="flex:1;min-width:0"><b>${u.name}</b>${u.cname?` <span class="tag">${u.cname}</span>`:''}<div class="row" style="gap:4px;margin-top:4px">${kwsOf(u)}</div></div></div>
   <p>${u.text?u.text:'<span style="color:var(--mute)">감상은 비공개예요</span>'}</p>
   <div class="row" style="align-items:center"><span class="tag">${u.zname||'구역 미공개'}</span>${u.demo?'<span class="tag">체험용</span>':''}${u.accept===false?'<span class="tag">대화 신청 받지 않음</span>':''}</div>
-  <div class="row"><button class="chip" data-a="orbno">닫기</button><button class="chip on" data-a="user" data-v="${u.id}">자세히 · 대화 신청</button></div></div>`;
+  <div class="row"><button class="chip" data-a="orbno">닫기</button><button class="chip on" data-a="user" data-v="${u.id}">감상 보기 · 대화 신청</button></div></div>`;
 };
 const liveHTML=(m)=>{
   const p=pr(),L=LV;
