@@ -83,7 +83,6 @@ details#opt .fld{margin-top:8px}
 #ctl{flex:none;padding:0 16px;display:flex;flex-direction:column;gap:10px}
 #adj{position:relative;height:112px;display:flex;flex-direction:column;border-radius:20px;background:rgba(255,255,255,.42);padding:8px 14px;font-size:13px;color:var(--mute)}
 #adj:empty{background:none}
-#adj .rs{position:absolute;top:-13px;right:12px;height:26px;padding:0 11px;border:none;border-radius:999px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);font-family:inherit;font-size:12px;color:var(--ink);z-index:2}
 #adj .pb{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;justify-content:center;overscroll-behavior:contain;scrollbar-width:none}
 #adj .pb::-webkit-scrollbar{display:none}
 #adj .pb.top{justify-content:flex-start}
@@ -474,7 +473,7 @@ function tools(){
     b=`<div class="chips hs">${chipRow([[null,'자동'],['mist','안개'],['light','확산광'],['air','공기 흐름'],['after','잔상'],['shadow','주변 그림자'],['atmos','공간 분위기'],['none','없음']],f)}</div>`+(live?sr('속도','fxs',.3,2,.05,o.fxs)+sr('투명도','fxo',.2,1.6,.05,o.fxo)+sr('밀도','fxd',.4,2,.05,o.fxd)+sr('범위','fxr',.5,1.5,.05,o.fxr):'')}
   const keep=a.querySelector('.pb'),st=keep&&a.dataset.t===S.tool?keep.scrollTop:0;
   a.dataset.t=S.tool;
-  a.innerHTML=`<button class="rs" data-a="rtool" aria-label="${nm} 메뉴 초기화">↺ 초기화</button><div class="pb${S.tool==='fx'?' top':''}">${b}</div>`;
+  a.innerHTML=`<div class="pb${S.tool==='fx'?' top':''}">${b}</div>`;
   a.querySelector('.pb').scrollTop=st;
 }
 $('tools').onclick=e=>{const t=e.target.closest('[data-t]');if(!t||t.dataset.t===S.tool)return;S.tool=t.dataset.t;tools();t.scrollIntoView({block:'nearest',inline:'nearest'})};
@@ -484,7 +483,6 @@ $('adj').onclick=e=>{
   const r=e.target.closest('[data-r]');
   if(r){const k=r.dataset.r;S.ov[k]=newOv()[k];rebuild();tools();return}
   const t=e.target.closest('[data-v],[data-a]')||e.target,a=t.dataset.a;
-  if(a==='rtool'){const d=newOv();(TKEYS[S.tool]||[]).forEach(k=>S.ov[k]=d[k]);rebuild();tools();return}
   if(t.dataset.v!==undefined){const v=t.dataset.v==='null'?null:t.dataset.v;S.ov[t.dataset.k||S.tool]=v;rebuild();tools()}
 };
 $('re').onclick=regen;
