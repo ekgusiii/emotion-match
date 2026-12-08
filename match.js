@@ -1,11 +1,11 @@
 /* EMOTION MATCH — 체험용 모의 매칭 (서버 없음)
    - 다른 사용자는 모두 테스트용 가짜 데이터이며 화면마다 '체험용'으로 표시한다.
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
-import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796920000';
-import {simScore,SIM_NOTE} from './sim.js?v=1796920000';
+import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796930000';
+import {simScore,SIM_NOTE} from './sim.js?v=1796930000';
 const $=id=>document.getElementById(id);
 const KEY='em_match';
-const IMG=n=>`assets/cut/char_${String(n).padStart(2,"0")}.webp?v=1796920000`;
+const IMG=n=>`assets/cut/char_${String(n).padStart(2,"0")}.webp?v=1796930000`;
 const NAMES=CNAME;
 const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 // 테스트용 사용자 (실제 사람이 아님)
@@ -100,6 +100,7 @@ const css=document.createElement('style');css.textContent=`
 #mt .lvh{text-align:center}#mt .lvh b{display:block;font-size:17px;font-weight:600}#mt .lvh span{font-size:13px;color:var(--mute)}
 #mt .orb{position:relative;width:min(100%,460px);aspect-ratio:1;margin:2px auto;flex:none}
 #mt .orb i{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(27,26,25,.07);transform:translate(-50%,-50%);pointer-events:none}
+#mt .orb .wdg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#mt .orb .wdg path{fill:rgba(120,100,255,.09)}#mt .orb .zl.me{color:rgba(27,26,25,.8);font-weight:700}
 #mt .orb .zl{position:absolute;font-size:10px;color:rgba(27,26,25,.38);transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
 #mt .orb .meo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:27%}
 #mt .orb .meo.hid{opacity:.5}#mt .orb .meo.hid::after{content:'';position:absolute;inset:-6%;border-radius:50%;border:1.5px dashed rgba(27,26,25,.25);pointer-events:none}
@@ -352,7 +353,7 @@ async function poll(){
     if(a.data)list=a.data.map(toU);count=b.data||0}catch(e){}}
   const demo=!list.length,nreal=list.length;
   if(demo||FAKE_USERS){const Z=ZONES.length?ZONES:ZONES_MOCK;
-    const fk=USERS.filter(u=>u.live).slice(0,demo?8:14).map((u,i)=>Object.assign({},u,{demo:true,zid:Z[i%Z.length].id,zname:Z[i%Z.length].name}));
+    const FZ=[1,0,1,2,1,3,2,1,0,2,1,3,2,0],fk=USERS.filter(u=>u.live).slice(0,demo?8:14).map((u,i)=>{const zz=Z[FZ[i%FZ.length]%Z.length];return Object.assign({},u,{demo:true,zid:zz.id,zname:zz.name})});
     list=demo?fk:list.concat(fk);count=(demo?0:count)+(FAKE_USERS?fk.length:0)}
   const sig=list.map(u=>u.id+'/'+u.zid).join()+'|'+count+'|'+demo;
   if(LV&&LV.sig===sig)return;
@@ -371,12 +372,15 @@ function layout(list,m){
   return P.sort((a,b)=>b.r-a.r);
 }
 const tgl=(on,a,v)=>`<button class="tg ${on?'on':''}" data-a="${a}" ${v?`data-v="${v}"`:''}></button>`;
+const zc=l=>{const c={};l.forEach(u=>{c[u.zid]=(c[u.zid]||0)+1});return c};
 const orbHTML=(m,L)=>{
   const p=pr(),P=layout(L.list,m),zs=ZONES,N=zs.length+1,sw=Math.PI*2/N;
-  const zl=zs.map((z,i)=>{const an=-Math.PI/2+i*sw+sw/2;return`<span class="zl" style="left:${50+Math.cos(an)*47}%;top:${50+Math.sin(an)*47}%">${z.name}</span>`}).join('');
+  const cn=zc(L.list),mi=zs.findIndex(z=>z.id===p.zone);
+  const wedge=mi<0?'':(()=>{const a0=-Math.PI/2+mi*sw,a1=a0+sw,pt=a=>`${50+Math.cos(a)*50} ${50+Math.sin(a)*50}`;return`<svg class="wdg" viewBox="0 0 100 100"><path d="M50 50 L${pt(a0)} A50 50 0 0 1 ${pt(a1)} Z"/></svg>`})();
+  const zl=zs.map((z,i)=>{const an=-Math.PI/2+i*sw+sw/2;return`<span class="zl ${z.id===p.zone?'me':''}" style="left:${50+Math.cos(an)*47}%;top:${50+Math.sin(an)*47}%">${z.name} ${cn[z.id]||0}${z.id===p.zone?' · 내 위치':''}</span>`}).join('');
   const us=P.map(q=>{const sv=Math.pow(Math.min(1,Math.max(0,(q.sc-15)/55)),.9),w=9.5+12.9*sv,op=(.62+.38*sv).toFixed(2),dl=(hz(q.u.id+'d')*6).toFixed(1);
     return`<button class="orbu" data-a="orb" data-v="${q.u.id}" style="left:${50+q.x*50}%;top:${50+q.y*50}%;width:${w.toFixed(1)}%;opacity:${op};animation-delay:-${dl}s">${CV(q.u,'lite','100%')}<em>${q.u.name}</em></button>`}).join('');
-  return`<div class="orb"><i style="width:44%;height:44%"></i><i style="width:76%;height:76%"></i><i style="width:100%;height:100%"></i>${zl}<div class="meo ${p.share?'':'hid'}">${CV(m,'full','100%')}</div>${us}</div>`;
+  return`<div class="orb">${wedge}<i style="width:44%;height:44%"></i><i style="width:76%;height:76%"></i><i style="width:100%;height:100%"></i>${zl}<div class="meo ${p.share?'':'hid'}">${CV(m,'full','100%')}</div>${us}</div>`;
 };
 const sheetHTML=(m)=>{
   const u=LV&&ctx.sel?LV.list.find(x=>String(x.id)===String(ctx.sel)):null;if(!u)return'';
@@ -402,7 +406,8 @@ const liveHTML=(m)=>{
   if(!L){setTimeout(poll,0);return`<h2>불러오는 중</h2><div class="pulse"></div>`}
   const cnt=L.demo?'아직 실제 참여자가 없어요 · 체험용 사람들이에요':`지금 ${L.count}명이 보이고 있어요${FAKE_USERS?' · 체험용 포함':''}`;
   return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${cnt}</span></div>
-  <div class="row" style="justify-content:center">${ZONES.map(z=>`<button class="chip ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${z.name}</button>`).join('')}</div>
+  <div class="row" style="justify-content:center">${ZONES.map(z=>`<button class="chip ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${z.name} <small style="opacity:.55">${zc(L.list)[z.id]||0}</small></button>`).join('')}</div>
+  <p class="s" style="margin:4px 0">${(()=>{const z=ZONES.find(x=>x.id===p.zone);return z?`내 위치 ${z.name} · 이 구역 ${zc(L.list)[z.id]||0}명 · 눌러서 위치 바꾸기`:'구역을 눌러 내 위치를 알려주세요'})()}</p>
   ${orbHTML(m,L)}<div id="sheetbox">${sheetHTML(m)}</div>
   <p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
   <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
