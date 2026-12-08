@@ -1,11 +1,11 @@
 /* EMOTION MATCH — 체험용 모의 매칭 (서버 없음)
    - 다른 사용자는 모두 테스트용 가짜 데이터이며 화면마다 '체험용'으로 표시한다.
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
-import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796763384';
-import {simScore,SIM_NOTE} from './sim.js?v=1796763384';
+import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796763886';
+import {simScore,SIM_NOTE} from './sim.js?v=1796763886';
 const $=id=>document.getElementById(id);
 const KEY='em_match';
-const IMG=n=>`assets/cut/char_${String(n).padStart(2,'0')}.png?v=1796763384`;
+const IMG=n=>`assets/cut/char_${String(n).padStart(2,'0')}.png?v=1796763886`;
 const NAMES=CNAME;
 const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 // 테스트용 사용자 (실제 사람이 아님)
