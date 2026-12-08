@@ -161,40 +161,38 @@ const css=document.createElement('style');css.textContent=`
 #mt .chip.z svg{width:16px;height:16px;flex:none}
 #mt .chip.z small{font-size:11px;opacity:.55}
 #mt .orbu em.up{top:auto;bottom:94%}#mt .orbu em.rt{top:50%;left:106%;transform:translateY(-50%)}#mt .orbu em.lt{top:50%;left:auto;right:106%;transform:translateY(-50%)}#mt .orbu em.off{visibility:hidden}
-#mt .loc{display:none}
+/* 위치 패널: 위치 카드 + 내 위치 공유 + 연결 점검/참여 종료 (레이더와 독립) */
+#mt .pos{display:none}
+#mt .lpanel{width:min(100%,560px);margin:2px auto 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 14px;padding:10px 16px;border-radius:24px;background:rgba(var(--surf),.9);border:1px solid rgba(var(--ink-rgb),.1);box-shadow:0 6px 20px rgba(var(--shadow-rgb),.08);position:relative;z-index:2;flex:none}
+#mt .lpanel>.s{display:none}
+#mt .loc{display:flex;align-items:center;gap:12px;min-width:0}
+#mt .loc .pn{width:40px;height:40px;border-radius:50%;background:rgba(var(--accent2-rgb),.4);display:flex;align-items:center;justify-content:center;color:var(--accent);flex:none}
+#mt .loc .pn svg{width:20px;height:20px}
+#mt .loc b{display:block;font-size:15px}#mt .loc small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+#mt .lpanel .sw{background:none;border-radius:0;padding:0 0 0 14px;gap:12px;border-left:1px solid rgba(var(--ink-rgb),.14)}
+#mt .lpanel .sw small{display:none}#mt .lpanel .sw b{font-size:13px;white-space:nowrap}
+#mt .lpanel>.row{grid-column:1/-1;justify-content:center!important;margin-top:8px;gap:8px}
+#mt .lpanel>.row .chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;font-size:12px}
+#mt .lpanel>.row svg{width:14px;height:14px}
 @media (min-width:1024px){
-  #mt .loc{display:flex;position:fixed;left:28px;bottom:96px;z-index:3;align-items:center;gap:12px;min-width:290px;padding:14px 18px;border-radius:20px;background:rgba(var(--surf),.88);border:1px solid rgba(var(--ink-rgb),.1);box-shadow:0 6px 20px rgba(var(--shadow-rgb),.08);overflow:hidden}
-  #mt .loc .pn{width:44px;height:44px;border-radius:50%;background:rgba(var(--accent2-rgb),.4);display:flex;align-items:center;justify-content:center;color:var(--accent);flex:none}
-  #mt .loc .pn svg{width:22px;height:22px}
-  #mt .loc b{display:block;font-size:16px}#mt .loc small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
-  #mt .loc .bars{margin-left:auto;color:var(--accent);padding-right:6px}#mt .loc .bars svg{width:18px;height:18px}
-  #mt .loc::after{content:'';position:absolute;right:0;bottom:0;width:72px;height:40px;background:rgba(var(--accent2-rgb),.55);clip-path:polygon(100% 0,100% 100%,0 100%);z-index:-1}
-  #mt .pos{display:none}
-}
-@media (min-width:1024px){
-  #mt .demo{margin:2px auto 0;padding:3px 14px;font-size:11px;border-radius:999px;width:fit-content}
-  #mt .lvh b{font-size:24px}#mt .lvh span{font-size:13px;margin-top:2px}
+  #mt .demo{background:none;margin:0 auto;padding:0;font-size:11px;width:fit-content;opacity:.85}
+  #mt .lvh b{font-size:26px}#mt .lvh span{font-size:13px;margin-top:2px}
   #mt .chip.z{height:38px}
-  #mt .bd{gap:8px;padding-top:8px}
-  #mt .bgart .s1{opacity:.4}#mt .bgart .s3{opacity:.9}
-  #mt .bgart .cap{display:none}
+  #mt .bd{gap:8px;padding-top:6px}
+  #mt .bd.lv-live{align-items:center}
+  /* 레이더: 화면 가로 정중앙(흐름 안에서 auto 마진), 크기는 높이 기준 + 좌우 패널과 겹치지 않는 폭까지 */
+  #mt .orb{width:min(100%,640px,max(300px,calc(100vh - 335px)),calc(100vw - 2 * clamp(260px,22vw,320px) - 72px))}
+  /* 위치 패널은 왼쪽 아래에 떠 있는 독립 영역(레이더 좌표와 무관) */
+  #mt .lpanel{position:fixed;left:32px;bottom:104px;width:clamp(260px,22vw,320px);margin:0;grid-template-columns:1fr;gap:0;padding:14px 16px;z-index:3}
+  #mt .lpanel .sw{border-left:none;border-top:1px solid rgba(var(--ink-rgb),.12);padding:10px 0 0;margin-top:10px}
+  #mt .lpanel .sw small{display:block}
+  #mt .lpanel>.row{justify-content:flex-start!important;margin-top:10px}
+  #mt .bgart .s3{opacity:.4}#mt .bgart .s4{opacity:.6}
 }
-@media (min-width:1024px){
-  /* 레이더는 화면 가로 정중앙, 왼쪽 정보 패널은 별도 열(레이더 좌표에 영향 없음) */
-  #mt .bd.lv-live{--pw:clamp(240px,22vw,340px);position:relative;max-width:1440px;display:flex;flex-direction:column;align-items:flex-start;padding:8px 40px 12px}
-  #mt .bd.lv-live>*{width:var(--pw);flex:none;min-width:0;position:relative;z-index:2}
-  #mt .bd.lv-live>.orb{position:absolute;left:0;right:0;top:8px;transform:none;z-index:1;margin:0 auto;width:min(100%,1000px,max(320px,calc(100vh - 205px)),calc(100vw - 2 * clamp(240px,22vw,340px) - 110px))}
-  #mt .bd.lv-live .lvh{text-align:left}#mt .bd.lv-live .lvh b{font-size:28px}
-  #mt .bd.lv-live .zr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  #mt .bd.lv-live .chip.z{justify-content:center;width:100%}
-  #mt .bd.lv-live .row{justify-content:flex-start!important}
-  #mt .bd.lv-live .s{text-align:left}
-  #mt .loc{position:static;min-width:0;width:100%;box-sizing:border-box;bottom:auto;left:auto}
-}
-@media (max-width:1023px){#mt .orb{width:min(100%,max(300px,calc(100vh - 400px)))}}
-@media (max-width:1023px){#mt .bgart .cap,#mt .bgart .dots{display:none}}
+@media (max-width:1279px){#mt .bgart .cap{display:none}}
+@media (max-width:1023px){#mt .orb{width:min(100%,max(300px,calc(100vh - 460px)))}}
+@media (max-width:1023px){#mt .bgart .dots{display:none}}
 @media (max-width:800px){
-  #mt .orb{width:min(100%,max(300px,calc(100vh - 410px)))}
   #mt .mtop{display:flex;flex-wrap:wrap;justify-content:space-between;padding:12px 16px 2px;gap:10px}
   #mt .mtop .seg{order:3;flex:none;margin:0 auto}
   #mt .brand{font-size:15px}#mt .brand svg{width:30px;height:30px}
@@ -202,14 +200,15 @@ const css=document.createElement('style');css.textContent=`
   #mt .bgart .s2{display:none}
 }
 @media (max-width:640px){
-  #mt .demo{margin:2px 16px 0;padding:4px 10px;font-size:11px;line-height:1.3;border-radius:10px}
+  #mt .demo{margin:2px 16px 0;padding:3px 10px;font-size:10.5px;line-height:1.3;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mt .loc .lt{display:none}#mt .gzh{display:none}
   #mt .bd{gap:6px;padding-top:6px}
   #mt .lvh b{font-size:22px}#mt .lvh span{font-size:12.5px;margin-top:2px}
   #mt .zr{gap:6px;flex-wrap:nowrap}
   #mt .chip.z{height:36px;padding:0 11px;gap:5px;font-size:12.5px}#mt .chip.z svg{display:none}
   #mt .pos{font-size:12px;margin:0!important}
   #mt .gzr .chip{height:30px;padding:0 14px;font-size:12px}
-  #mt .orb{margin:0 auto;width:min(100%,max(280px,calc(100vh - 330px)))}
+  #mt .orb{margin:0 auto;width:min(100%,max(270px,calc(100vh - 450px)))}
 }
 @media (max-width:400px){#mt .seg .st{display:none}#mt .seg button{padding:10px 16px;font-size:13px}#mt .chip.z{padding:0 12px;height:40px;font-size:12.5px}}
 `;
@@ -535,7 +534,7 @@ const sheetHTML=(m)=>{
   <div class="row" style="align-items:center"><span class="tag">${u.zname||'구역 미공개'}</span>${u.demo?'<span class="tag">체험용</span>':''}${u.accept===false?'<span class="tag">대화 신청 받지 않음</span>':''}</div>
   <div class="row"><button class="chip" data-a="orbno">닫기</button><button class="chip on" data-a="user" data-v="${u.id}">감상 보기 · 대화 신청</button></div></div>`;
 };
-const locHTML=()=>{const z=ZONES.find(x=>x.id===pr().zone);return`<div class="loc"><span class="pn">${ICO.pin}</span><div><b>${z?z.name:'구역을 선택해 주세요'}</b><small>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'} · 실시간 탐색 중</small></div><span class="bars">${ICO.bars}</span></div>`};
+const locHTML=()=>{const z=ZONES.find(x=>x.id===pr().zone);return`<div class="loc"><span class="pn">${ICO.pin}</span><div><b>${z?z.name:'구역을 선택해 주세요'}</b><small><span class="lt">${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'} · </span>이 구역 ${(z&&LV&&zc(LV.list)[z.id])||0}명</small></div></div>`};
 const liveHTML=(m)=>{
   const p=pr(),L=LV;
   if(!p.joined){
@@ -552,15 +551,15 @@ const liveHTML=(m)=>{
   }
   if(!L){setTimeout(poll,0);return`<h2>불러오는 중</h2><div class="pulse"></div>`}
   if(!GZ.tried&&!GZ.on&&!GZ.na&&!GZ.off&&typeof DeviceOrientationEvent!=='undefined'){GZ.tried=true;setTimeout(gzStart,0)}
-  const cnt=L.demo?'아직 실제 참여자가 없어요 · 체험용 사람들이에요':`지금 <em>${L.count}</em>명이 근처에 있어요${FAKE_USERS?' · 체험용 포함':''}`;
+  const cnt=L.demo?'아직 실제 참여자가 없어요 · 체험용 사람들이에요':`현재 <em>${L.count}</em>명이 이곳에 있어요${FAKE_USERS?' · 체험용 포함':''}`;
   return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${ICO.users}${cnt}</span></div>
   <div class="row zr">${ZONES.map(z=>`<button class="chip z ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${zico(z.name)}${z.name} <small>${zc(L.list)[z.id]||0}</small></button>`).join('')}</div>
   <p class="s pos" style="margin:4px 0">${(()=>{const z=ZONES.find(x=>x.id===p.zone);return z?`내 위치 ${z.name} · 이 구역 ${zc(L.list)[z.id]||0}명 · 눌러서 위치 바꾸기`:'구역을 눌러 내 위치를 알려주세요'})()}</p>
   ${iosPerm()&&GZ.h==null&&!GZ.na?`<p class="s gzh">${GZ.denied?'설정에서 모션 및 방향 접근을 허용해 주세요':'화면을 한 번 탭하면 시선이 켜져요'}</p>`:''}
-  ${orbHTML(m,L)}${locHTML()}<div id="sheetbox">${sheetHTML(m)}</div>
-  <p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
+  ${orbHTML(m,L)}<div id="sheetbox">${sheetHTML(m)}</div>
+  <div class="lpanel">${locHTML()}<p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
   <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
-  <div class="row" style="justify-content:center"><button class="chip" data-a="dbg">연결 점검</button><button class="chip" data-a="leave">참여 종료</button></div>`;
+  <div class="row" style="justify-content:center"><button class="chip" data-a="dbg">${ICO.live}연결 점검</button><button class="chip" data-a="leave">${ICO.exit}참여 종료</button></div></div>`;
 };
 const hms=t=>new Date(t).toLocaleTimeString('ko-KR',{hour12:false});
 const dbgHTML=()=>{
@@ -586,6 +585,7 @@ const ICO={
   live:SV('<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>'),
   chat:SV('<path d="M4 5h16v11H9l-5 4z"/>'),
   me:SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
+  exit:SV('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'),
   bars:SV('<path d="M6 20v-8M12 20V5M18 20v-6"/>')
 };
 const zico=n=>/전시/.test(n)?ICO.frame:/로비/.test(n)?ICO.sofa:ICO.pin;
@@ -595,7 +595,7 @@ const ART=`<div class="bgart" aria-hidden="true"><svg class="s1" viewBox="0 0 30
 const navHTML=t=>{const n=badgeN();return`<nav class="nav">${NAV.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}">${ICO[k==='my'?'me':k]}<span>${l}</span>${k==='chat'&&n?`<u>${n}</u>`:''}</button>`).join('')}</nav>`};
 const segHTML=x=>`<div class="seg"><span class="st"><i></i>LIVE</span><button class="${x==='live'?'on':''}" data-a="seg" data-v="live">LIVE MATCHING</button><button class="${x==='disc'?'on':''}" data-a="seg" data-v="disc">DISCOVER</button></div>`;
 const topHTML=sub=>{const m=me(),n=badgeN();return`<div class="mtop"><div class="brand">${LOGO}<b>EMOTION MATCH</b></div>${segHTML(sub)}<div class="tr"><button class="ibt" data-a="tab" data-v="chat" aria-label="대화와 알림">${ICO.bell}${n?'<u></u>':''}</button>${m?`<button class="av" data-a="tab" data-v="my" aria-label="MY">${CV(m,'lite','100%')}</button>`:''}</div></div>`};
-const shell=(title,body,nd,tab,sub)=>`${ART}${tab==='live'?topHTML(sub):`<div class="hd">${tab?'<span style="width:36px"></span>':'<button class="bk" data-a="back">←</button>'}<b>${title}</b></div>`}${nd?'':'<div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요. 실제 사용자가 아니에요.</div>'}<div class="bd${tab?' wn':''}${tab==='live'?' lv-'+sub:''}">${body}</div>${tab?navHTML(tab):''}`;
+const shell=(title,body,nd,tab,sub)=>`${ART}${tab==='live'?topHTML(sub):`<div class="hd">${tab?'<span style="width:36px"></span>':'<button class="bk" data-a="back">←</button>'}<b>${title}</b></div>`}${nd?'':'<div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요.</div>'}<div class="bd${tab?' wn':''}${tab==='live'?' lv-'+sub:''}">${body}</div>${tab?navHTML(tab):''}`;
 const toLive=()=>{if(V==='live')loadExh().then(()=>{if(V==='live')draw()})};
 function sendCode(em,again){
   $('lmsg').textContent='보내는 중…';
