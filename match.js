@@ -115,7 +115,7 @@ if(sb){
   sb.auth.getSession().then(async({data})=>{USER=data.session?data.session.user:null;await loadProf();
     if(USER&&pr().joined){await loadExh();if(EXH)startBeat()}
     if(USER&&localStorage.getItem('em_open_match'))enter()});
-  sb.auth.onAuthStateChange(async(ev,ses)=>{USER=ses?ses.user:null;if(ev==='SIGNED_IN'){await loadProf();if(localStorage.getItem('em_open_match'))enter()}if(ev==='SIGNED_OUT'){PROF=null;RQ=null;RU={};LK=null}});
+  sb.auth.onAuthStateChange(async(ev,ses)=>{USER=ses?ses.user:null;if(ev==='SIGNED_IN'){await loadProf();if(localStorage.getItem('em_open_match'))enter()}if(ev==='SIGNED_OUT'){PROF=null;RQ=null;RU={};LK=null;KNOWN=null}});
 }
 function enter(){root.classList.add('show');stack=[];ctx={};V=!USER?'login':(PROF&&PROF.nickname?'live':'nick');if(V==='live')localStorage.removeItem('em_open_match');draw();toLive();loadReq()}
 const clr=()=>{timers.forEach(clearTimeout);timers=[]};
@@ -134,7 +134,7 @@ const CV=(o,mode,px)=>{const ov=Object.assign(defaultOv(),o.ov||{});const m=o.mv
 // 로그인돼 있으면 서버(my_requests / my_matches / send_request / respond_request / send_message / card_likes)를 쓰고,
 // 로그인 전(체험용)이면 예전 가짜 흐름을 그대로 쓴다.
 const SRV=()=>!!(sb&&USER);
-let RQ=null,RU={},LK=null;
+let RQ=null,RU={},LK=null,KNOWN=null;
 const toR=r=>{const v=r.vec||{};return{id:r.other_user,real:true,name:esc(r.nickname||'익명'),cname:esc(r.char_name),a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:esc(r.work),text:esc(r.review||''),ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,kws:r.keywords||[],anon:!r.asset}};
 async function loadReq(){
   if(!SRV())return false;
@@ -146,12 +146,16 @@ async function loadReq(){
     const same=RQ&&RQ.sig===sig;
     RU={};rq.forEach(r=>{RU[r.other_user]=toR(r)});mt.forEach(r=>{RU[r.other_user]=toR(r)});
     RQ={rq,mt,sig,inc:rq.filter(r=>r.direction==='in'&&r.status==='pending')};
+    const ids=new Set(RQ.inc.map(r=>r.request_id));
+    if(KNOWN){const nw=RQ.inc.filter(r=>!KNOWN.has(r.request_id));
+      if(nw.length)notify('req','대화 신청',nw.length>1?`새 신청 ${nw.length}개가 왔어요`:`${nw[0].is_anonymous?'익명':(nw[0].nickname||'누군가')}님이 대화를 신청했어요`,()=>openChatTab())}
+    KNOWN=ids;
     updBadge();return !same;
   }catch(e){return false}
 }
 function updBadge(){
   const bt=root.querySelector('.nav button[data-v="chat"]');if(!bt)return;
-  let u=bt.querySelector('u');const n=SRV()?(RQ?RQ.inc.length:0):INCOMING.filter(i=>!st.inc[i]).length;
+  let u=bt.querySelector('u');const n=badgeN();
   if(!n){if(u)u.remove();return}
   if(!u){u=document.createElement('u');bt.appendChild(u)}u.textContent=n;
 }
@@ -172,19 +176,79 @@ async function loadMsgs(){
   const {data,error}=await sb.from('messages').select('id,sender,body,created_at').eq('match_id',mid).order('id').limit(500);
   if(error||V!=='room'||ctx.mid!==mid)return;
   const last=data.length?data[data.length-1].id:0,same=ctx.loaded&&ctx.lastId===last&&ctx.msgs.length===data.length;
-  ctx.msgs=data;ctx.lastId=last;ctx.loaded=true;
+  ctx.msgs=data;ctx.lastId=last;ctx.loaded=true;if(!document.hidden)clearUn(mid);
   const ms=$('ms');if(!ms){draw();return}
   if(!same){ms.innerHTML=msgsHTML();ms.scrollTop=ms.scrollHeight}
 }
 function openSrvRoom(mid){
   const r=RQ&&RQ.mt.find(x=>x.match_id===mid);if(!r)return;
-  go('room',{mid,other:toR(r),msgs:[],loaded:false,lastId:0});loadMsgs();
+  clearUn(mid);go('room',{mid,other:toR(r),msgs:[],loaded:false,lastId:0});loadMsgs();
 }
 setInterval(()=>{
   if(document.hidden||!SRV()||!root.classList.contains('show'))return;
   if(V==='room'&&ctx.mid)loadMsgs();else loadReq().then(ch=>{if(ch&&V==='reqs')draw()});
 },4000);
 root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ci'&&!e.isComposing){e.preventDefault();const b=root.querySelector('[data-a="send"]');if(b)b.click()}});
+
+// ================= 알림: 안 읽은 메시지 · 토스트 · 기기 팝업 (이 기기 설정) =================
+// 앱(브라우저)이 열려 있을 때만 동작. 완전히 닫혀 있을 땐 못 받고, 다시 열면 대화 탭에 안 읽은 수가 보임.
+const NK='em_notif';
+const nset=()=>{try{return Object.assign({msg:true,req:true,pop:false},JSON.parse(localStorage.getItem(NK)||'{}'))}catch(e){return{msg:true,req:true,pop:false}}};
+const nsave=o=>{try{localStorage.setItem(NK,JSON.stringify(o))}catch(e){}};
+const ckey=()=>'em_nc_'+(USER?USER.id:''),ukey=()=>'em_un_'+(USER?USER.id:'');
+const getUn=()=>{try{return JSON.parse(localStorage.getItem(ukey())||'{}')}catch(e){return{}}};
+const setUn=o=>{try{localStorage.setItem(ukey(),JSON.stringify(o))}catch(e){}};
+function clearUn(mid){const un=getUn();if(un[mid]){delete un[mid];setUn(un);updBadge()}}
+function badgeN(){return SRV()?(RQ?RQ.inc.length:0)+Object.values(getUn()).reduce((a,b)=>a+b,0):INCOMING.filter(i=>!st.inc[i]).length}
+const tcss=document.createElement('style');tcss.textContent='#emt{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:90;max-width:420px;margin:0 auto;background:rgba(27,26,25,.92);color:#fff;border-radius:18px;padding:12px 16px;font-size:14px;line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,.18);animation:emt .25s ease}#emt b{display:block;font-size:12px;opacity:.7;font-weight:500;margin-bottom:2px}@keyframes emt{from{opacity:0;transform:translateY(-12px)}}';document.head.appendChild(tcss);
+let toastT=0;
+function toast(title,body,onTap){
+  const old=document.getElementById('emt');if(old)old.remove();clearTimeout(toastT);
+  const d=document.createElement('div');d.id='emt';const b=document.createElement('b');b.textContent=title;d.appendChild(b);d.appendChild(document.createTextNode(body));
+  d.onclick=()=>{d.remove();onTap&&onTap()};document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),5000);
+}
+function notify(kind,title,body,onTap){
+  if(!nset()[kind])return;
+  if(document.hidden){
+    if(nset().pop&&'Notification' in window&&Notification.permission==='granted'){
+      try{const n=new Notification(title,{body,tag:'em-'+kind});n.onclick=()=>{window.focus();n.close();onTap&&onTap()}}catch(e){}
+    }
+  }else toast(title,body,onTap);
+}
+function openChatTab(){root.classList.add('show');clr();stack=[];ctx={};V='reqs';draw();loadReq().then(()=>{if(V==='reqs')draw()})}
+async function openFromNotif(mid){openChatTab();await loadReq();openSrvRoom(mid)}
+let nbusy=false;
+async function pollNotif(){
+  if(!SRV()||nbusy)return;nbusy=true;
+  try{
+    if(!RQ||!root.classList.contains('show'))await loadReq();
+    const ck=ckey();let cur=localStorage.getItem(ck);
+    if(cur===null){const {data}=await sb.from('messages').select('id').order('id',{ascending:false}).limit(1);localStorage.setItem(ck,String(data&&data[0]?data[0].id:0));return}
+    const {data,error}=await sb.from('messages').select('id,match_id,sender,body').gt('id',+cur).neq('sender',USER.id).order('id').limit(200);
+    if(error||!data||!data.length)return;
+    const un=getUn();let last=+cur;const fresh=[];
+    for(const m of data){last=Math.max(last,m.id);
+      const inRoom=V==='room'&&ctx.mid===m.match_id&&root.classList.contains('show')&&!document.hidden;
+      if(!inRoom){un[m.match_id]=(un[m.match_id]||0)+1;fresh.push(m)}}
+    localStorage.setItem(ck,String(last));setUn(un);updBadge();
+    if(fresh.length){
+      const m=fresh[fresh.length-1],mt=RQ&&RQ.mt.find(x=>x.match_id===m.match_id);
+      notify('msg',(mt&&mt.nickname)||'새 메시지',fresh.length>1?`새 메시지 ${fresh.length}개`:String(m.body).slice(0,40),()=>openFromNotif(m.match_id));
+      if(V==='reqs'&&root.classList.contains('show'))draw();
+    }
+  }catch(e){}finally{nbusy=false}
+}
+setInterval(pollNotif,6000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollNotif()});
+const ntHTML=()=>{
+  const ns=nset(),sup='Notification' in window,den=sup&&Notification.permission==='denied';
+  const note=!sup?'이 브라우저는 지원하지 않아요 (아이폰은 홈 화면에 추가한 앱에서만 가능해요)':den?'브라우저 설정에서 알림을 허용해야 해요':'다른 탭·앱을 보는 중에도 팝업으로 알려줘요';
+  return`<div class="sec">알림</div>
+  <div class="sw"><div><b>메시지 알림</b><small>새 메시지가 오면 화면 위에 알려줘요</small></div>${tgl(ns.msg,'nt','msg')}</div>
+  <div class="sw"><div><b>대화 신청 알림</b><small>누가 대화를 신청하면 알려줘요</small></div>${tgl(ns.req,'nt','req')}</div>
+  <div class="sw"><div><b>기기 팝업 알림</b><small>${note}</small></div>${tgl(ns.pop,'nt','pop')}</div>
+  <p class="s">알림은 이 기기에만 적용돼요. 앱을 완전히 닫으면 받을 수 없고, 다시 열면 대화 탭에 안 읽은 수가 보여요. 꺼도 안 읽은 수는 표시돼요.</p>`;
+};
 
 // ================= LIVE: 공간 참여 · 구역 · 원형 배치 · 신호 =================
 const ZONES_MOCK=[{id:1,name:'입구'},{id:2,name:'중앙홀'},{id:3,name:'전시실'},{id:4,name:'로비'}];
@@ -332,7 +396,7 @@ const dbgHTML=()=>{
 
 // 하단 내비: LIVE / 대화 / MY. tab 을 주면 최상위 화면(뒤로가기 없음 + 하단 내비), 안 주면 하위 화면(뒤로가기)
 const NAV=[['live','LIVE'],['chat','대화'],['my','MY']];
-const navHTML=t=>{const n=SRV()?(RQ?RQ.inc.length:0):INCOMING.filter(i=>!st.inc[i]).length;return`<nav class="nav">${NAV.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}">${l}${k==='chat'&&n?`<u>${n}</u>`:''}</button>`).join('')}</nav>`};
+const navHTML=t=>{const n=badgeN();return`<nav class="nav">${NAV.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}">${l}${k==='chat'&&n?`<u>${n}</u>`:''}</button>`).join('')}</nav>`};
 const segHTML=x=>`<div class="segw"><div class="seg"><button class="${x==='live'?'on':''}" data-a="seg" data-v="live">LIVE MATCHING</button><button class="${x==='disc'?'on':''}" data-a="seg" data-v="disc">DISCOVER</button></div></div>`;
 const shell=(title,body,nd,tab,sub)=>`<div class="hd">${tab?'<span style="width:36px"></span>':'<button class="bk" data-a="back">←</button>'}<b>${title}</b></div>${tab==='live'?segHTML(sub):''}${nd?'':'<div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요. 실제 사용자가 아니에요.</div>'}<div class="bd${tab?' wn':''}">${body}</div>${tab?navHTML(tab):''}`;
 const toLive=()=>{if(V==='live')loadExh().then(()=>{if(V==='live')draw()})};
@@ -407,7 +471,7 @@ function draw(){
   }else if(V==='reqs'&&SRV()){
     if(!RQ){loadReq().then(()=>{if(V==='reqs')draw()});root.innerHTML=shell('대화','<h2>불러오는 중</h2><div class="pulse"></div>',true,'chat');return}
     const card=(r,u,extra)=>`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","52px")}<div style="flex:1"><b>${u.name}</b>${Object.keys(u.w).length?`<br><span>${sim(m,u)}% 비슷해요</span>`:''}</div></div>${u.text?`<span>${u.text}</span>`:''}${r.message?`<span>"${esc(r.message)}"</span>`:''}${extra}</div>`;
-    const acc=RQ.mt.map(r=>{const u=toR(r);return`<button class="card" data-a="mroom" data-v="${r.match_id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b><br><span>${r.last_body?esc(r.last_body.slice(0,30)):'대화 열기'}</span></div></div></button>`}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
+    const acc=RQ.mt.map(r=>{const u=toR(r);return`<button class="card" data-a="mroom" data-v="${r.match_id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b>${getUn()[r.match_id]?`<span class="tag" style="background:#e5484d;color:#fff;margin-left:6px">${getUn()[r.match_id]}</span>`:''}<br><span>${r.last_body?esc(r.last_body.slice(0,30)):'대화 열기'}</span></div></div></button>`}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
     const inc=RQ.inc.map(r=>card(r,toR(r),`<div class="row"><button class="chip" data-a="srvdeny" data-v="${r.request_id}">거절</button><button class="chip on" data-a="srvacc" data-v="${r.request_id}">수락</button></div>`)).join('')||'<p class="s">받은 신청이 없어요</p>';
     const snt=RQ.rq.filter(r=>r.direction==='out'&&r.status==='pending').map(r=>card(r,toR(r),`<span>답을 기다리는 중</span><div class="row"><button class="chip" data-a="srvcancel" data-v="${r.request_id}">신청 취소</button></div>`)).join('')||'<p class="s">보낸 신청이 없어요</p>';
     root.innerHTML=shell('대화',`<div class="sec">대화</div>${acc}<div class="sec">받은 신청</div>${inc}<div class="sec">보낸 신청</div>${snt}<p class="s" id="lmsg">${ctx.msg||''}</p>`,true,'chat');
@@ -424,6 +488,7 @@ function draw(){
     root.innerHTML=shell('MY',`<div class="me">${CV(m,"full","min(40vw,170px)")}<b>${PROF&&PROF.nickname?PROF.nickname:m.name}</b><span class="tag">${Object.keys(m.w).filter(k=>m.w[k]>0).join(' · ')}</span></div>
     <div class="row" style="justify-content:center"><button class="chip" data-a="nickedit">닉네임 바꾸기</button><button class="chip" data-a="newchar">감정 새로 만들기</button></div>
     <div class="sec">내 감상 기록</div>${rl}<p class="s">공간별 방문 기록으로 묶이는 건 서버 연결 단계에서 들어가요.</p>
+    ${SRV()?ntHTML():''}
     <div class="sec">공개 · 개인정보 설정</div>
     <div class="sw"><div><b>내 위치 공유</b><small>켜면 LIVE에서 내 구역 이름이 보여요</small></div>${tgl(p.share,'myt','share')}</div>
     <div class="sw"><div><b>감상 카드 공개</b><small>꺼도 캐릭터는 보이고 감상 글만 가려져요</small></div>${tgl(p.pub,'myt','pub')}</div>
@@ -462,7 +527,7 @@ root.addEventListener('click',e=>{
   if(a==='chmail'){ctx.otp=null;ctx.msg='';draw();return}
   if(a==='verify'){doVerify();return}
   if(a==='nickok'){const n=$('nk').value.trim();if(!n)return;const fm=ctx.fromMy;sb.from('profiles').upsert({id:USER.id,nickname:n}).then(({error})=>{if(error){$('lmsg').textContent='저장하지 못했어요: '+error.message;return}PROF={nickname:n};localStorage.removeItem('em_open_match');stack=[];ctx={};V=fm?'my':'live';draw();toLive()});return}
-  if(a==='logout'){sb.auth.signOut().then(()=>{USER=null;PROF=null;RQ=null;RU={};LK=null;localStorage.removeItem('em_open_match');root.classList.remove('show')});return}
+  if(a==='logout'){sb.auth.signOut().then(()=>{USER=null;PROF=null;RQ=null;RU={};LK=null;KNOWN=null;localStorage.removeItem('em_open_match');root.classList.remove('show')});return}
   if(a==='back')back();else if(a==='close'){root.classList.remove('show')}
   else if(a==='tab'){const to=v==='live'?'live':v==='chat'?'reqs':'my';if(to==='live'&&(V==='live'||V==='disc'))return;if(to===V)return;clr();stack=[];ctx={};V=to;draw();toLive()}
   else if(a==='seg'){if(v===V)return;clr();stack=[];V=v;if(v==='disc')DL=null;draw();toLive()}
@@ -472,6 +537,11 @@ root.addEventListener('click',e=>{
     setPres({local:{[v]:on},db:map[v]&&pr().joined?{[map[v]]:on}:null}).then(async()=>{
       if(v==='pub'&&pr().joined&&pr().cid&&sb&&USER){const {error}=await sb.from('cards').update({is_public:on}).eq('id',pr().cid);if(error)throw error}
       LV=null;ctx.msg='';draw()}).catch(er=>{ctx.msg='바꾸지 못했어요: '+(er.message||er);draw()})}
+  else if(a==='nt'){const ns=nset(),on=!ns[v];
+    if(v==='pop'&&on){
+      if(!('Notification' in window)){ctx.msg='이 브라우저는 기기 알림을 지원하지 않아요';draw();return}
+      Notification.requestPermission().then(pm=>{if(pm==='granted'){ns.pop=true;nsave(ns);ctx.msg=''}else ctx.msg='브라우저에서 알림을 허용하지 않았어요';draw()});return}
+    ns[v]=on;nsave(ns);ctx.msg='';draw()}
   else if(a==='jz'){ctx.jz=ctx.jz===+v?null:+v;draw()}
   else if(a==='jt'){ctx.jp[v]=!ctx.jp[v];draw()}
   else if(a==='join'){b.disabled=true;ctx.msg='';doJoin().then(()=>{LV=null;draw()}).catch(er=>{ctx.msg='참여하지 못했어요: '+(er.message||er);draw()})}
