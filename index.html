@@ -57,7 +57,7 @@ details#opt .fld{margin-top:8px}
 .chip{padding:11px 16px;border-radius:999px;border:none;background:rgba(255,255,255,.6);font-size:14px;color:var(--ink);font-family:inherit}
 .chip.on{background:var(--ink);color:#fff}
 .chip.sm{padding:8px 13px;font-size:13px}
-#tools{min-height:44px;flex-wrap:nowrap;justify-content:flex-start;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+#tools{min-height:40px;flex-wrap:nowrap;justify-content:flex-start;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 #tools::-webkit-scrollbar{display:none}
 #tools .chip:first-child{margin-left:auto}#tools .chip:last-child{margin-right:auto}
 #tools .chip.sm{padding:9px 11px;flex:none;white-space:nowrap}
@@ -81,22 +81,24 @@ details#opt .fld{margin-top:8px}
 #stage.gen .cvw{animation:emerge 2.2s cubic-bezier(.2,.7,.2,1) forwards}
 @keyframes emerge{from{opacity:0;transform:scale(.25);filter:blur(26px)}60%{opacity:.8;filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
 #ctl{flex:none;padding:0 16px;display:flex;flex-direction:column;gap:10px}
-#adj{height:142px;display:flex;flex-direction:column;border-radius:20px;background:rgba(255,255,255,.4);padding:6px 14px 8px;font-size:13px;color:var(--mute)}
+#adj{position:relative;height:112px;display:flex;flex-direction:column;border-radius:20px;background:rgba(255,255,255,.42);padding:8px 14px;font-size:13px;color:var(--mute)}
 #adj:empty{background:none}
-#adj .ph{flex:none;display:flex;align-items:center;justify-content:space-between;height:26px}
-#adj .ph b{font-size:12px;font-weight:500;color:var(--mute)}
-#adj .ph button{border:none;background:none;font-family:inherit;font-size:12px;color:var(--ink);padding:4px 0 4px 10px;opacity:.7}
-#adj .pb{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;justify-content:center;overscroll-behavior:contain;scrollbar-width:none}
+#adj .rs{position:absolute;top:-13px;right:12px;height:26px;padding:0 11px;border:none;border-radius:999px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);font-family:inherit;font-size:12px;color:var(--ink);z-index:2}
+#adj .pb{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;justify-content:center;overscroll-behavior:contain;scrollbar-width:none}
 #adj .pb::-webkit-scrollbar{display:none}
 #adj .pb.top{justify-content:flex-start}
 #adj .pb .chips{flex:none}
+#adj .chips.hs .chip{flex:none;white-space:nowrap}#adj .chips.hs{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}#adj .chips.hs::-webkit-scrollbar{display:none}
 .sv{flex:0 0 38px;border:none;background:none;font-family:inherit;font-size:11px;color:var(--mute);text-align:right;padding:0;font-variant-numeric:tabular-nums}
 .sv.ch{color:var(--ink);font-weight:600}
 .sv.ch::before{content:'↺ '}
-@media(max-height:700px){#adj{height:118px}}
-@media(max-height:600px){#adj{height:104px}#read{min-height:0;padding-top:4px}}
+@media(max-height:600px){#adj{height:98px}}
+body.ed #head{padding-top:0}body.ed #q{font-size:21px}body.ed #sub{display:none}
+body.ed #read{min-height:0;padding:6px 24px 0}body.ed #nmrow small{display:none}
+body.ed #ctl{gap:8px}body.ed #foot{padding:8px 16px calc(12px + env(safe-area-inset-bottom))}body.ed #next,body.ed #re{height:50px}
+body.ed #tools{min-height:40px}
 .sl{width:100%}
-.sr{display:flex;align-items:center;gap:10px;width:100%;flex:none}.sr>span{flex:0 0 68px;font-size:12px;color:var(--mute);text-align:left}.sr input{-webkit-appearance:none;appearance:none;flex:1;height:30px;border-radius:999px;background:var(--track,rgba(255,255,255,.6));outline:none;margin:0}
+.sr{display:flex;align-items:center;gap:10px;width:100%;flex:none}.sr>span{flex:0 0 68px;font-size:12px;color:var(--mute);text-align:left}.sr input{-webkit-appearance:none;appearance:none;flex:1;height:28px;border-radius:999px;background:var(--track,rgba(255,255,255,.6));outline:none;margin:0}
 .sr input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);border:none}.sr input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);border:none}
 .sl input{-webkit-appearance:none;appearance:none;width:100%;height:40px;border-radius:999px;background:var(--track,rgba(255,255,255,.6));outline:none;margin:0}
 .sl input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);border:none}
@@ -321,7 +323,7 @@ function newSeeds(){return{pal:r32(),shape:r32(),face:r32(),lay:r32()}}
 function rebuild(){S.P=design(S.A,S.T,S.sd,S.ov);build(S.P);document.documentElement.style.setProperty('--h',((S.P.h1+S.ov.hue+360)%360).toFixed(0));document.documentElement.style.setProperty('--h2',((S.P.h2+S.ov.hue+360)%360).toFixed(0))}
 
 function ui(){
-  const s=S.step;
+  const s=S.step;document.body.classList.toggle('ed',s>=1);
   document.querySelectorAll('.scr').forEach(e=>e.classList.remove('on'));$('nmrow').style.display='none';
   $('dots').innerHTML=[0,1,2].map(i=>`<i class="${i===s?'on':''}"></i>`).join('');
   $('back').style.visibility=s===2?'visible':'hidden';
@@ -469,10 +471,10 @@ function tools(){
   if(S.tool==='size')b=sr('크기','size',.6,1.3,.05,o.size)+sr('회전','rot',-25,25,1,o.rot)+sr('위치','x',-60,60,1,o.x);
   if(S.tool==='motion')b=`<div class="chips">${chipRow([[null,'자동'],['bounce','통통'],['sway','느릿'],['tremble','떨림'],['sink','가라앉음'],['tilt','갸우뚱'],['spin','뒤척임'],['pulse','팽창'],['fade','흐려짐']],o.motion)}</div>`;
   if(S.tool==='fx'){const f=o.fx,on=f==null?(S.P&&S.P.fxAuto):f,live=on&&on!=='none'&&NEWFX.includes(on);
-    b=`<div class="chips">${chipRow([[null,'자동'],['mist','안개'],['light','확산광'],['air','공기 흐름'],['after','잔상'],['shadow','주변 그림자'],['atmos','공간 분위기'],['none','없음']],f)}</div>`+(live?sr('속도','fxs',.3,2,.05,o.fxs)+sr('투명도','fxo',.2,1.6,.05,o.fxo)+sr('밀도','fxd',.4,2,.05,o.fxd)+sr('범위','fxr',.5,1.5,.05,o.fxr):'')}
+    b=`<div class="chips hs">${chipRow([[null,'자동'],['mist','안개'],['light','확산광'],['air','공기 흐름'],['after','잔상'],['shadow','주변 그림자'],['atmos','공간 분위기'],['none','없음']],f)}</div>`+(live?sr('속도','fxs',.3,2,.05,o.fxs)+sr('투명도','fxo',.2,1.6,.05,o.fxo)+sr('밀도','fxd',.4,2,.05,o.fxd)+sr('범위','fxr',.5,1.5,.05,o.fxr):'')}
   const keep=a.querySelector('.pb'),st=keep&&a.dataset.t===S.tool?keep.scrollTop:0;
   a.dataset.t=S.tool;
-  a.innerHTML=`<div class="ph"><b>${nm}</b><button data-a="rtool">↺ 이 메뉴 초기화</button></div><div class="pb${S.tool==='fx'?' top':''}">${b}</div>`;
+  a.innerHTML=`<button class="rs" data-a="rtool" aria-label="${nm} 메뉴 초기화">↺ 초기화</button><div class="pb${S.tool==='fx'?' top':''}">${b}</div>`;
   a.querySelector('.pb').scrollTop=st;
 }
 $('tools').onclick=e=>{const t=e.target.closest('[data-t]');if(!t||t.dataset.t===S.tool)return;S.tool=t.dataset.t;tools();t.scrollIntoView({block:'nearest',inline:'nearest'})};
