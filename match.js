@@ -3,7 +3,7 @@
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
 const $=id=>document.getElementById(id);
 const KEY='em_match';
-const IMG=n=>`assets/cut/char_0${n}.png`;
+const IMG=n=>`assets/cut/char_0${n}.png?v=1796749204`;
 const NAMES={1:'솜뭉치',2:'젤리별',3:'이끼덩이',4:'비구름',5:'별불꽃',6:'똬리'};
 const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 // 테스트용 사용자 (실제 사람이 아님)

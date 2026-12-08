@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>EMOTION MAKER</title>
 <style>
@@ -172,12 +173,12 @@ function traits(A){
 // 캐릭터 디자인은 만들지 않는다. assets/ 의 확정 이미지 6장 중 감정에 맞는 것을 고른다.
 // 새 캐릭터가 확정되면 이 표에 한 줄만 추가하면 된다.
 const CHARS=[
- {id:1,n:'솜뭉치',src:'assets/cut/char_01.png',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
- {id:2,n:'젤리별',src:'assets/cut/char_02.png',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
- {id:3,n:'이끼덩이',src:'assets/cut/char_03.png',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
- {id:4,n:'비구름',src:'assets/cut/char_04.png',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
- {id:5,n:'별불꽃',src:'assets/cut/char_05.png',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
- {id:6,n:'똬리',src:'assets/cut/char_06.png',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
+ {id:1,n:'솜뭉치',src:'assets/cut/char_01.png?v=1796749204',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
+ {id:2,n:'젤리별',src:'assets/cut/char_02.png?v=1796749204',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
+ {id:3,n:'이끼덩이',src:'assets/cut/char_03.png?v=1796749204',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
+ {id:4,n:'비구름',src:'assets/cut/char_04.png?v=1796749204',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
+ {id:5,n:'별불꽃',src:'assets/cut/char_05.png?v=1796749204',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
+ {id:6,n:'똬리',src:'assets/cut/char_06.png?v=1796749204',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
 ];
 function pickChar(A,sd){
   const rr=rng(sd.lay);
@@ -205,7 +206,7 @@ const IMG={};const loadImg=u=>IMG[u]||(IMG[u]=Object.assign(new Image(),{src:u})
 const CUT={"1":{"w":423,"h":430,"eyes":[{"s":[207,226,34,37,0],"lid":null,"p":[226.1,217.1,14.4,18.9,156.3],"f":"eye_1_0.png","sx":203,"sy":194},{"s":[308,202,31,34,0],"lid":null,"p":[314.0,194.6,10.1,19.8,153.2],"f":"eye_1_1.png","sx":290,"sy":170}]},"2":{"w":435,"h":409,"eyes":[]},"3":{"w":426,"h":428,"eyes":[{"s":[213.7,188.3,23,28.7,103.2],"lid":null,"p":[199.9,188.2,11.6,12.2,5.0],"f":"eye_3_0.png","sx":182,"sy":171},{"s":[277.9,172,23.9,27.8,120.4],"lid":null,"p":[262.8,169.3,11.4,11.8,174.9],"f":"eye_3_1.png","sx":246,"sy":153}]},"4":{"w":442,"h":394,"eyes":[{"s":[252,172,38,27,0],"lid":146,"p":[273.0,154.2,11.2,15.5,77.9],"f":"eye_4_0.png","sx":253,"sy":134},{"s":[345,168,33,26,0],"lid":146,"p":[352.7,151.6,9.9,14.6,80.9],"f":"eye_4_1.png","sx":333,"sy":132}]},"5":{"w":444,"h":422,"eyes":[]},"6":{"w":447,"h":420,"eyes":[{"s":[173,123,34,25,0],"lid":100,"p":[148.9,109.2,10.9,13.3,4.7],"f":"eye_6_0.png","sx":130,"sy":91},{"s":[270,136,38,24,0],"lid":115,"p":[237.8,122.8,13.7,18.7,104.0],"f":"eye_6_1.png","sx":214,"sy":99}]}};
 const cx2=cv.getContext('2d');
 function build(P){
-  const k=P.c.id,m=CUT[k];loadImg(P.c.src);(m.eyes||[]).forEach(e=>loadImg('assets/cut/'+e.f));
+  const k=P.c.id,m=CUT[k];loadImg(P.c.src);(m.eyes||[]).forEach(e=>loadImg('assets/cut/'+e.f+'?v=1796749204'));
   const f=P.fx||P.fxAuto;
   if(!cur||cur.f!==f||cur.id!==P.idx){
     fxl.innerHTML='';
@@ -224,7 +225,7 @@ function drawChar(){
   const ox=Math.round((N-m.w)/2),oy=Math.round(N*.95-m.h);
   cx2.clearRect(0,0,N,N);cx2.drawImage(im,ox,oy);
   (m.eyes||[]).forEach(e=>{
-    const sp=loadImg('assets/cut/'+e.f);if(!sp.complete||!sp.naturalWidth)return;
+    const sp=loadImg('assets/cut/'+e.f+'?v=1796749204');if(!sp.complete||!sp.naturalWidth)return;
     const[ecx,ecy,erx,ery,erot]=e.s,[px,py,pa,pb,pang]=e.p,lid=e.lid!=null;
     const rx=Math.max(2,(erx-pa)*.8),ry=lid?ery*.28:Math.max(2,(ery-pb)*.8);
     let dx=G.x*rx,dy=G.y*ry;
@@ -381,6 +382,6 @@ window.__S=S;
 </script>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script type="module" src="match.js"></script>
+<script type="module" src="match.js?v=1796749204"></script>
 </body>
 </html>
