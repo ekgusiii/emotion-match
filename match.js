@@ -1,11 +1,11 @@
 /* EMOTION MATCH — 체험용 모의 매칭 (서버 없음)
    - 다른 사용자는 모두 테스트용 가짜 데이터이며 화면마다 '체험용'으로 표시한다.
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
-import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796880000';
-import {simScore,SIM_NOTE} from './sim.js?v=1796880000';
+import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796900000';
+import {simScore,SIM_NOTE} from './sim.js?v=1796900000';
 const $=id=>document.getElementById(id);
 const KEY='em_match';
-const IMG=n=>`assets/cut/char_${String(n).padStart(2,"0")}.webp?v=1796880000`;
+const IMG=n=>`assets/cut/char_${String(n).padStart(2,"0")}.webp?v=1796900000`;
 const NAMES=CNAME;
 const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 // 테스트용 사용자 (실제 사람이 아님)
@@ -23,8 +23,29 @@ const USERS=[
  {id:'u11',name:'고요',a:2,w:{'편안함':1,'아름다움':.4},int:.2,work:'물이 되는 시간',live:false,text:'물이 되는 시간이 잔잔하고 포근했어요.'},
  {id:'u12',name:'가시',a:6,w:{'분노':1,'불편함':.5},int:.9,work:'낡은 의자',live:false,text:'낡은 의자 앞에서 이유 없이 화가 났어요. 억울한 마음이 올라왔어요.'}
 ];
+// ★ 임시 체험용 사용자 스위치: 나중에 지우려면 FAKE_USERS 를 false 로 바꾸면 끝 (아래 FAKE 목록은 그대로 둬도 됨)
+const FAKE_USERS=true;
+const FAKE=[
+ ['달빛','초승달',239,{'그리움':1,'공허함':.5},.3,'잠긴 정원','밤에 혼자 서 있는 달 같았어요. 조용한데 조금 쓸쓸했어요.'],
+ ['보라','별빛공주',237,{'아름다움':1,'설렘':.7},.7,'빛의 방','빛이 머리카락처럼 흘러내려서 한참 쳐다봤어요.'],
+ ['몽실','꽃별솜',214,{'기쁨':1,'편안함':.6},.6,'흐르는 벽','벽이 흐르는 걸 보다가 저도 모르게 웃었어요.'],
+ ['한겹','비구름잎',233,{'슬픔':1,'편안함':.4},.3,'낡은 의자','비 오는 날 의자에 앉아 있는 기분이었어요.'],
+ ['반짝','수정용',218,{'낯섦':1,'아름다움':.6},.6,'잠긴 정원','처음 보는 생명체를 만난 것처럼 신기했어요.'],
+ ['폭신','솜뭉치',163,{'편안함':1,'그리움':.6},.2,'물이 되는 시간','이불 속에 있는 것처럼 포근했어요.'],
+ ['불씨','불꽃솜',231,{'설렘':1,'분노':.4},.9,'빛의 방','심장이 쿵쿵 뛰었어요. 뜨겁고 설렜어요.'],
+ ['물방울','방울덩이',216,{'혼란':1,'낯섦':.5},.5,'흐르는 벽','어디가 앞인지 모르겠어서 계속 헤맸어요.'],
+ ['이슬이','눈물젤리',219,{'슬픔':1,'공허함':.6},.35,'물이 되는 시간','괜히 눈물이 날 것 같았어요. 이유는 모르겠어요.'],
+ ['데이지','데이지빛',235,{'기쁨':1,'설렘':.8},.85,'빛의 방','햇살 속에 서 있는 느낌! 그냥 너무 좋았어요.'],
+ ['덤불','이끼동굴',220,{'불안':1,'불편함':.5},.7,'잠긴 정원','동굴 안이 어두워서 계속 뒤를 돌아봤어요.'],
+ ['뿔이','뿔솜괴물',236,{'분노':1,'불편함':.6},.85,'낡은 의자','괜히 심술이 났어요. 투덜거리고 싶었어요.'],
+ ['구슬','고리행성',232,{'아름다움':1,'낯섦':.5},.45,'빛의 방','우주 한가운데 떠 있는 것 같았어요.'],
+ ['솜사탕','별빛솜구름',224,{'설렘':1,'편안함':.6},.55,'흐르는 벽','달콤하고 몽글몽글한 기분이었어요.'],
+ ['고슴','가시별솜',228,{'불안':1,'혼란':.5},.8,'잠긴 정원','가시가 곤두선 것처럼 예민해졌어요.'],
+ ['새싹','새싹요정',217,{'편안함':1,'기쁨':.6},.4,'물이 되는 시간','마음이 조금씩 자라나는 느낌이 들었어요.']
+];
+if(FAKE_USERS)FAKE.forEach((f,i)=>USERS.push({id:'f'+(i+1),name:f[0],a:f[2],w:f[3],int:f[4],work:f[5],live:true,text:f[6],ov:{hue:0,sat:1,lit:1,size:1},demo:true}));
 const HUES=[0,25,-30,60,-60,140,-100,35,90,-20,170,-140];
-USERS.forEach((u,i)=>{u.ov={hue:HUES[i%12],sat:1,lit:1,size:1};u.demo=true});
+USERS.forEach((u,i)=>{if(!u.id.startsWith('f'))u.ov={hue:HUES[i%12],sat:1,lit:1,size:1};u.demo=true});
 const INCOMING=['u7','u2'];
 const load=()=>{try{return Object.assign({live:false,rev:null,liked:[],sent:{},rooms:[],inc:{}},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{live:false,rev:null,liked:[],sent:{},rooms:[],inc:{}}}};
 let st=load();const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
@@ -320,15 +341,17 @@ async function loadD(){
   await loadExh();
   let list=[];
   if(sb&&USER&&EXH){try{const {data}=await sb.rpc('discover_cards',{p_venue:EXH.id});if(data)list=data.map(toD)}catch(e){}}
-  DL={list,demo:!list.length};if(V==='disc')draw();
+  DL={list,demo:!list.length};if(FAKE_USERS&&list.length)DL.list=list.concat(USERS.filter(u=>u.demo));if(V==='disc')draw();
 }
 async function poll(){
   if(V!=='live'||!pr().joined)return;
   let list=[],count=0;
   if(sb&&USER&&EXH){try{const [a,b]=await Promise.all([sb.rpc('live_now_v',{p_venue:EXH.id}),sb.rpc('live_count_v',{p_venue:EXH.id})]);
     if(a.data)list=a.data.map(toU);count=b.data||0}catch(e){}}
-  const demo=!list.length;
-  if(demo)list=USERS.filter(u=>u.live).slice(0,8).map((u,i)=>Object.assign({demo:true,zid:(ZONES.length?ZONES:ZONES_MOCK)[i%(ZONES.length||ZONES_MOCK.length)].id,zname:(ZONES.length?ZONES:ZONES_MOCK)[i%(ZONES.length||ZONES_MOCK.length)].name},u));
+  const demo=!list.length,nreal=list.length;
+  if(demo||FAKE_USERS){const Z=ZONES.length?ZONES:ZONES_MOCK;
+    const fk=USERS.filter(u=>u.live).slice(0,demo?8:14).map((u,i)=>Object.assign({},u,{demo:true,zid:Z[i%Z.length].id,zname:Z[i%Z.length].name}));
+    list=demo?fk:list.concat(fk);count=(demo?0:count)+(FAKE_USERS?fk.length:0)}
   const sig=list.map(u=>u.id+'/'+u.zid).join()+'|'+count+'|'+demo;
   if(LV&&LV.sig===sig)return;
   LV={list,count,demo,sig};if(V==='live')draw();
@@ -375,7 +398,7 @@ const liveHTML=(m)=>{
     <button class="btn" data-a="join">LIVE 둘러보기</button><p class="s" id="lmsg">${ctx.msg||''}</p>`;
   }
   if(!L){setTimeout(poll,0);return`<h2>불러오는 중</h2><div class="pulse"></div>`}
-  const cnt=L.demo?'아직 실제 참여자가 없어요 · 체험용 사람들이에요':`지금 ${L.count}명이 보이고 있어요`;
+  const cnt=L.demo?'아직 실제 참여자가 없어요 · 체험용 사람들이에요':`지금 ${L.count}명이 보이고 있어요${FAKE_USERS?' · 체험용 포함':''}`;
   return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${cnt}</span></div>
   <div class="row" style="justify-content:center">${ZONES.map(z=>`<button class="chip ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${z.name}</button>`).join('')}</div>
   ${orbHTML(m,L)}<div id="sheetbox">${sheetHTML(m)}</div>
