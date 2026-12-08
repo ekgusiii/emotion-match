@@ -9,3 +9,16 @@
 - 이후: LLM으로 해석 교체 가능 (서버 필요), 털 질감은 프리미엄 후보
 
 순서: EMOTION MAKER → EMOTION MATCH → LIVE MATCHING → CAFE CONNECTION
+
+## 캐릭터 에셋
+`assets/character_01~06.png` 는 확정된 원본 이미지이며 수정하지 않는다. `index.html` 의 `CHARS` 표에서 감정 → 캐릭터를 고른다. (`vendor/three-bundle.js` 는 더 이상 쓰지 않는다.)
+
+## EMOTION MATCH (체험용)
+`match.js`: 감상 남기기 / LIVE MATCHING / DISCOVER / 대화 신청 / 그룹 대화 / 만남 정하기. 다른 사용자는 전부 테스트 데이터이며 화면에 '체험용'으로 표시한다.
+유사도 = 감정 조합 40 + 강도 15 + 감상 글 키워드 25 + 같은 작품 15 + 같은 캐릭터 5.
+
+## 실제 다중 사용자 서비스에 필요한 것
+- DB: users, characters(감정 벡터·asset), reviews(전시·작품·감상), live_pool(참여 상태·만료 시각), requests, rooms, messages, reports
+- 로그인: 이메일/소셜 로그인 + 차단·신고 (만남 서비스라 필수)
+- 실시간: 대기열·채팅은 WebSocket 또는 Supabase Realtime. 매칭은 서버에서 주기적으로 대기열을 묶어 2~4명 그룹 생성
+- 개인정보: 대화 수락 전 닉네임·캐릭터만 공개

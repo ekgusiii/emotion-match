@@ -90,7 +90,8 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
   <div id="dstage"></div>
   <div id="dtx"></div>
   <input id="dnm" type="text" placeholder="이 감정에 이름을 붙여보세요 (선택)" maxlength="24">
-  <div class="row"><button id="again">새로 만들기</button><button class="m" id="close">닫기</button></div>
+  <button id="meetgo" class="m" style="width:min(100%,340px);height:54px;border:none;border-radius:999px;background:#0b0b0b;color:#fff;font-size:16px;font-family:inherit;margin-top:6px">내 감정으로 사람 만나기</button>
+  <div class="row"><button id="again">새로 만들기</button><button id="close">닫기</button></div>
 </div>
 
 <script type="module">
@@ -300,7 +301,7 @@ function vector(P){
 }
 function save(name){
   try{const a=JSON.parse(localStorage.getItem('em_chars')||'[]');
-    const rec={text:$('tx').value.trim(),kws:[...S.kws],name,vec:vector(S.P),seeds:S.sd,ov:S.ov,at:new Date().toISOString()};
+    const rec={asset:S.P.idx,text:$('tx').value.trim(),kws:[...S.kws],name,vec:vector(S.P),seeds:S.sd,ov:S.ov,at:new Date().toISOString()};
     if(S.rec>=0&&a[S.rec])a[S.rec]=rec;else{a.push(rec);S.rec=a.length-1}
     localStorage.setItem('em_chars',JSON.stringify(a))}catch(e){}
 }
@@ -313,10 +314,12 @@ function finish(){
 function closeDone(){$('done').classList.remove('show');$('stage').appendChild($('cvw'));resize()}
 $('dnm').onchange=()=>save($('dnm').value);
 $('close').onclick=closeDone;
+$('meetgo').onclick=()=>{save($('dnm').value);if(window.openMatch)window.openMatch()};
 $('again').onclick=()=>{closeDone();$('tx').value='';S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
 
 ui();requestAnimationFrame(loop);
 window.__S=S;
 </script>
+<script type="module" src="match.js"></script>
 </body>
 </html>
