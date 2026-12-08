@@ -28,8 +28,20 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 #tx::placeholder{color:rgba(27,26,25,.35)}
 .fld{width:100%;height:46px;border:none;border-radius:14px;background:rgba(255,255,255,.7);padding:0 14px;font-size:16px;font-family:inherit;color:var(--ink);outline:none}
 .fld::placeholder{color:rgba(27,26,25,.35)}
-#vsel{display:flex;flex-direction:column;gap:10px;width:100%}
-#vl{max-height:132px;overflow:auto}
+#vbtn{align-self:center;display:flex;align-items:center;gap:6px;min-height:46px;padding:0 18px;border:none;border-radius:999px;background:rgba(255,255,255,.7);font-size:15px;font-family:inherit;color:var(--ink)}
+#vbtn.on{background:var(--ink);color:#fff}
+#vbtn small{opacity:.55;font-size:11px}
+#vback{position:fixed;inset:0;background:rgba(27,26,25,.28);z-index:40;display:none}
+#vback.show{display:block}
+#vsheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:80dvh;display:flex;flex-direction:column;gap:12px;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:#f6f5fb;transform:translateY(105%);transition:transform .28s ease}
+#vsheet.show{transform:none}
+#vsheet .grab{width:38px;height:4px;border-radius:2px;background:rgba(27,26,25,.18);align-self:center}
+#vscroll{overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:120px}
+.vsec{font-size:12px;color:var(--mute);margin:0 4px 6px}
+.vcard{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;border:none;border-radius:16px;background:rgba(255,255,255,.75);font-family:inherit;color:var(--ink);text-align:left;margin-bottom:8px}
+.vcard i{flex:none;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,hsl(var(--h,210) 60% 88%),hsl(var(--h2,240) 60% 82%));display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px}
+.vcard b{display:block;font-weight:500;font-size:15px}
+.vcard span{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin:0;line-height:1.5}
 details#opt{width:100%}
 details#opt summary{font-size:13px;color:var(--mute);text-align:center;cursor:pointer;list-style:none;padding:6px}
@@ -91,11 +103,7 @@ details#opt .fld{margin-top:8px}
 <div id="head"><h1 id="q"></h1><p id="sub"></p></div>
 
 <div class="scr" id="s1">
-  <div id="vsel">
-    <input class="fld" id="vq" placeholder="공간 이름 검색 (예: 미술관)" autocomplete="off">
-    <div class="chips" id="vl"></div>
-    <p class="hint" id="vh"></p>
-  </div>
+  <button id="vbtn" type="button">공간 선택</button>
   <textarea id="tx" placeholder="오늘 어떤 마음이었나요?" maxlength="140"></textarea>
   <div class="chips" id="kw"></div>
   <details id="opt"><summary>작품 · 작가 · 메모 남기기 (선택)</summary>
@@ -109,6 +117,13 @@ details#opt .fld{margin-top:8px}
   <div id="read"></div>
   <div id="stage"><div class="cvw" id="cvw"><canvas id="fxb"></canvas><canvas id="cv"></canvas><div id="fx"></div><canvas id="fxc"></canvas><canvas id="fxn"></canvas></div></div>
   <div id="ctl"><div id="adj"></div><div class="chips" id="tools"></div></div>
+</div>
+
+<div id="vback"></div>
+<div id="vsheet" role="dialog" aria-label="공간 선택">
+  <div class="grab"></div>
+  <input class="fld" id="vq" placeholder="공간 이름 검색 (예: 국립현대미술관)" autocomplete="off">
+  <div id="vscroll"><div id="vrec"></div><div id="vl"></div><p class="hint" id="vh"></p></div>
 </div>
 
 <div id="foot"><button id="re">다시 생성</button><button id="next">감정 만들기</button></div>
@@ -299,11 +314,19 @@ function ui(){
 function check(){$('next').disabled=!(S.venue&&($('tx').value.trim()||S.kws.size));draftSave()}
 /* 공간 선택: 운영자가 등록한 목록에서 검색 (search_venues). 목록에 없으면 추가 요청 */
 let vTimer=0,vList=[];
+const RK='em_recent_venues';
+const recent=()=>{try{return JSON.parse(localStorage.getItem(RK)||'[]')}catch(e){return[]}};
+function pushRecent(v){try{const a=[v,...recent().filter(x=>x.id!==v.id)].slice(0,5);localStorage.setItem(RK,JSON.stringify(a))}catch(e){}}
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const vcard=v=>`<button class="vcard" data-v="${v.id}"><i>${esc((v.name||'').charAt(0))}</i><div><b>${esc(v.name)}</b>${v.area?`<span>${esc(v.area)}</span>`:''}</div></button>`;
+function paintV(){const b=$('vbtn');b.className=S.venue?'on':'';b.innerHTML=S.venue?`${esc(S.venue.name)} <small>변경</small>`:'공간 선택'}
 function drawV(){
   const q=$('vq').value.trim();
-  $('vl').innerHTML=(S.venue&&!q?[S.venue]:vList).map(v=>`<button class="chip ${S.venue&&S.venue.id===v.id?'on':''}" data-v="${v.id}">${v.name}</button>`).join('');
+  const rc=q?[]:recent();
+  $('vrec').innerHTML=rc.length?`<p class="vsec">최근 선택</p>`+rc.map(vcard).join(''):'';
+  $('vl').innerHTML=(vList.length?`<p class="vsec">${q?'검색 결과':'등록된 공간'}</p>`:'')+vList.map(vcard).join('');
   const none=q&&!vList.length;
-  $('vh').innerHTML=none?`"${q.replace(/</g,'&lt;')}" 공간이 아직 없어요. <a href="#" id="vreq" style="color:inherit">추가 요청하기</a>`:'';
+  $('vh').innerHTML=none?`"${esc(q)}" 공간이 아직 없어요. <a href="#" id="vreq" style="color:inherit">추가 요청하기</a>`:'';
 }
 async function findV(){
   const q=$('vq').value.trim();
@@ -311,8 +334,13 @@ async function findV(){
   try{const {data,error}=await sb.rpc('search_venues',{q});if(error)throw error;vList=data||[];drawV()}
   catch(e){vList=[];$('vh').textContent='공간 목록을 불러오지 못했어요. 잠시 뒤 다시 시도해주세요.'}
 }
-$('vq').oninput=()=>{clearTimeout(vTimer);vTimer=setTimeout(findV,250)};
-$('vl').onclick=e=>{const id=+e.target.dataset.v;if(!id)return;const v=vList.find(x=>x.id===id)||S.venue;S.venue=(S.venue&&S.venue.id===id)?null:{id:v.id,name:v.name};drawV();check()};
+function openV(){$('vq').value='';drawV();findV();$('vback').classList.add('show');$('vsheet').classList.add('show')}
+function closeV(){$('vback').classList.remove('show');$('vsheet').classList.remove('show')}
+$('vbtn').onclick=openV;$('vback').onclick=closeV;
+$('vq').oninput=()=>{clearTimeout(vTimer);vTimer=setTimeout(findV,200)};
+$('vsheet').onclick=e=>{const c=e.target.closest('.vcard');if(!c)return;const id=+c.dataset.v;
+  const v=vList.find(x=>x.id===id)||recent().find(x=>x.id===id);if(!v)return;
+  S.venue={id:v.id,name:v.name,area:v.area||null};pushRecent(S.venue);paintV();closeV();check()};
 $('vh').onclick=async e=>{
   if(e.target.id!=='vreq')return;e.preventDefault();
   const name=$('vq').value.trim();
@@ -323,7 +351,7 @@ $('vh').onclick=async e=>{
     $('vh').textContent=error&&error.code!=='23505'?'요청하지 못했어요. 잠시 뒤 다시 시도해주세요.':'요청을 보냈어요. 등록되면 고를 수 있어요.';
   }catch(err){$('vh').textContent='요청하지 못했어요. 잠시 뒤 다시 시도해주세요.'}
 };
-findV();
+paintV();
 /* 임시 저장(이 기기): 쓰던 내용이 있으면 이어서 */
 const DK='em_draft';
 function draftSave(){try{if(S.step!==0)return;const d={venue:S.venue,text:$('tx').value,kws:[...S.kws],work:$('wk1').value,artist:$('ar1').value,note:$('nt1').value};
@@ -333,7 +361,7 @@ function draftLoad(){try{const d=JSON.parse(localStorage.getItem(DK)||'null');if
   S.venue=d.venue||null;$('tx').value=d.text||'';(d.kws||[]).forEach(k=>S.kws.add(k));
   $('wk1').value=d.work||'';$('ar1').value=d.artist||'';$('nt1').value=d.note||'';
   if($('wk1').value||$('ar1').value||$('nt1').value)$('opt').open=true;
-  document.querySelectorAll('#kw .chip').forEach(c=>c.classList.toggle('on',S.kws.has(c.dataset.k)));drawV();check()}catch(e){}}
+  document.querySelectorAll('#kw .chip').forEach(c=>c.classList.toggle('on',S.kws.has(c.dataset.k)));paintV();check()}catch(e){}}
 ['wk1','ar1','nt1'].forEach(i=>$(i).oninput=draftSave);
 $('kw').innerHTML=KW.map(k=>`<button class="chip" data-k="${k}">${k}</button>`).join('');
 $('kw').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.kws.has(k)?S.kws.delete(k):S.kws.add(k);e.target.classList.toggle('on');check()};
@@ -404,7 +432,7 @@ $('meetgo').onclick=()=>{
   // 저장이 정상 완료된 경우에만 LIVE 로 이동
   if(!save($('dnm').value)){$('dmsg').textContent='저장하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 눌러주세요.';return}
   $('dmsg').textContent='';try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch()};
-$('again').onclick=()=>{closeDone();$('tx').value='';S.venue=null;S.work=S.artist=S.note=null;['wk1','ar1','nt1'].forEach(i=>$(i).value='');$('opt').open=false;$('vq').value='';drawV();draftClear();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
+$('again').onclick=()=>{closeDone();$('tx').value='';S.venue=null;S.work=S.artist=S.note=null;['wk1','ar1','nt1'].forEach(i=>$(i).value='');$('opt').open=false;paintV();draftClear();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
 
 ui();requestAnimationFrame(loop);
 window.__S=S;
