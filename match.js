@@ -1,10 +1,10 @@
 /* EMOTION MATCH — 체험용 모의 매칭 (서버 없음)
    - 다른 사용자는 모두 테스트용 가짜 데이터이며 화면마다 '체험용'으로 표시한다.
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
-import {mountAll,motionOf,defaultOv} from './charview.js?v=1796751009';
+import {mountAll,motionOf,defaultOv,autoFx} from './charview.js?v=1796751371';
 const $=id=>document.getElementById(id);
 const KEY='em_match';
-const IMG=n=>`assets/cut/char_0${n}.png?v=1796751009`;
+const IMG=n=>`assets/cut/char_0${n}.png?v=1796751371`;
 const NAMES={1:'솜뭉치',2:'젤리별',3:'이끼덩이',4:'비구름',5:'별불꽃',6:'똬리'};
 const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 // 테스트용 사용자 (실제 사람이 아님)
@@ -102,7 +102,7 @@ const back=()=>{clr();const p=stack.pop();if(!p){root.classList.remove('show');r
 const U=id=>USERS.find(u=>u.id===id);
 const kwsOf=u=>Object.keys(u.w).map(k=>`<span class="tag">${k}</span>`).join('');
 const CV=(o,mode,px)=>{const ov=Object.assign(defaultOv(),o.ov||{});const m=o.mv||motionOf(o.w||{});const e=(o.int==null?.5:o.int);
-  return `<canvas data-cv data-id="${o.a}" data-mode="${mode}" data-ov='${JSON.stringify(ov)}' data-m='${JSON.stringify(m)}' data-en="${e}" data-mv="${o.v||0}" data-sp="${(.6+e*1.2).toFixed(2)}" style="width:${px}"></canvas>`};
+  return `<canvas data-cv data-id="${o.a}" data-mode="${mode}" data-ov='${JSON.stringify(ov)}' data-m='${JSON.stringify(m)}' data-en="${e}" data-mv="${o.v||0}" data-sp="${(.6+e*1.2).toFixed(2)}" data-fx="${autoFx(k=>(o.w||{})[k]||0)}" style="width:${px}"></canvas>`};
 const shell=(title,body)=>`<div class="hd"><button class="bk" data-a="back">←</button><b>${title}</b></div><div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요. 실제 사용자가 아니에요.</div><div class="bd">${body}</div>`;
 function draw(){
   if(V==='login'){

@@ -38,6 +38,8 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 .cvw{position:relative}
 .cvw canvas{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;position:relative;z-index:1}
 .cvw::after{content:'';position:absolute;left:18%;right:18%;bottom:3%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,50,80,.22),rgba(60,50,80,0));filter:blur(3px);pointer-events:none}
+#fxb,#fxn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#fxb{z-index:0}#fxn{z-index:2}
+.cvw.sh::after{opacity:0}
 #fxc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .fx{position:absolute;bottom:-8%;display:block;opacity:0;animation:rise var(--t) linear var(--d) infinite;transform:scale(var(--s))}
@@ -86,7 +88,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 
 <div class="scr" id="s3">
   <div id="read"></div>
-  <div id="stage"><div class="cvw" id="cvw"><canvas id="cv"></canvas><div id="fx"></div><canvas id="fxc"></canvas></div></div>
+  <div id="stage"><div class="cvw" id="cvw"><canvas id="fxb"></canvas><canvas id="cv"></canvas><div id="fx"></div><canvas id="fxc"></canvas><canvas id="fxn"></canvas></div></div>
   <div id="ctl"><div id="adj"></div><div class="chips" id="tools"></div></div>
 </div>
 
@@ -177,12 +179,12 @@ function traits(A){
 // 캐릭터 디자인은 만들지 않는다. assets/ 의 확정 이미지 6장 중 감정에 맞는 것을 고른다.
 // 새 캐릭터가 확정되면 이 표에 한 줄만 추가하면 된다.
 const CHARS=[
- {id:1,n:'솜뭉치',src:'assets/cut/char_01.png?v=1796751009',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
- {id:2,n:'젤리별',src:'assets/cut/char_02.png?v=1796751009',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
- {id:3,n:'이끼덩이',src:'assets/cut/char_03.png?v=1796751009',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
- {id:4,n:'비구름',src:'assets/cut/char_04.png?v=1796751009',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
- {id:5,n:'별불꽃',src:'assets/cut/char_05.png?v=1796751009',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
- {id:6,n:'똬리',src:'assets/cut/char_06.png?v=1796751009',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
+ {id:1,n:'솜뭉치',src:'assets/cut/char_01.png?v=1796751371',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
+ {id:2,n:'젤리별',src:'assets/cut/char_02.png?v=1796751371',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
+ {id:3,n:'이끼덩이',src:'assets/cut/char_03.png?v=1796751371',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
+ {id:4,n:'비구름',src:'assets/cut/char_04.png?v=1796751371',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
+ {id:5,n:'별불꽃',src:'assets/cut/char_05.png?v=1796751371',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
+ {id:6,n:'똬리',src:'assets/cut/char_06.png?v=1796751371',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
 ];
 function pickChar(A,sd){
   const rr=rng(sd.lay);
@@ -198,7 +200,7 @@ function design(A,T,sd,ov){
   P.speed=.6+T.a*1.2;
   P.hollow=T.o;
   if(!P.fx){ // 자동: 감정에 맞는 작은 효과
-    P.fxAuto=(g('분노')+g('불편함')>.5)?'heat':(g('혼란')+g('낯섦')>.6)?'qmark':(g('설렘')+g('기쁨')>.5)?'spark':(g('슬픔')+g('공허함')>.5)?'drop':(g('그리움')+g('불안')+g('편안함')>.5)?'bubble':'none';
+    P.fxAuto=autoFx(g);
   }
   return P;
 }
@@ -206,7 +208,7 @@ function design(A,T,sd,ov){
 /* ============ 3. 화면에 올리기 (크기·위치·회전·움직임·작은 효과만) ============ */
 const cv=$('cv'),fxl=$('fx');
 let cur=null;
-import {CUT,loadImg,srcOf,defaultOv,mount} from './charview.js?v=1796751009';
+import {CUT,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx} from './charview.js?v=1796751371';
 function build(P){
   const k=P.c.id;loadImg(srcOf(k));
   const f=P.fx||P.fxAuto;
@@ -215,7 +217,7 @@ function build(P){
     if(f&&['spark','bubble','drop'].includes(f)){for(let i=0;i<9;i++){const s=document.createElement('i');s.className='fx '+f;
       s.style.cssText=`left:${6+Math.random()*88}%;--d:${(Math.random()*4).toFixed(2)}s;--s:${(.6+Math.random()*.8).toFixed(2)};--t:${(3+Math.random()*3).toFixed(1)}s`;fxl.appendChild(s)}}
   }
-  cur={P,f,id:P.idx};
+  cur={P,f,id:P.idx};$('cvw').classList.toggle('sh',f==='shadow');
 }
 // 캐릭터 주변 효과(몸과 따로 움직이는 입자). 좌표는 화면 크기에 대한 비율.
 const fxc=$('fxc'),fg=fxc.getContext('2d');
@@ -241,15 +243,15 @@ function drawFx(t){
 }
 function resize(){}
 // 살아 있는 움직임은 charview.js(View)가 담당한다. 여기서는 현재 설계값을 넘겨주기만 한다.
-const cvSpec=()=>{const P=cur&&cur.P;return P?{id:P.c.id,ov:P.ov,m:P.m,speed:P.speed,a:P.T.a,v:P.T.v}:{id:1,ov:defaultOv(),m:{tremble:0,sway:0,sink:0,spin:0,pulse:0,fade:0,bounce:0,tilt:0},speed:1,a:.5,v:0}};
-const view=mount(cv,cvSpec,{mode:'full'});view.paused=()=>!(cur&&S.step>=1);window.__v=view;
+const cvSpec=()=>{const P=cur&&cur.P;return P?{id:P.c.id,ov:P.ov,m:P.m,speed:P.speed,a:P.T.a,v:P.T.v,fxa:P.fxAuto,h:P.h1}:{id:1,ov:defaultOv(),m:{tremble:0,sway:0,sink:0,spin:0,pulse:0,fade:0,bounce:0,tilt:0},speed:1,a:.5,v:0}};
+const view=mount(cv,cvSpec,{mode:'full',layers:{back:$('fxb'),front:$('fxn')}});view.paused=()=>!(cur&&S.step>=1);window.__v=view;
 let lastMs=0;
 function loop(ms){const dt=(ms-lastMs)/1000;lastMs=ms;if(cur&&S.step>=1)drawFx(ms/1000);requestAnimationFrame(loop)}
 
 /* ============ 4. 흐름 (이전과 동일) ============ */
 const KW=['슬픔','편안함','그리움','불안','아름다움','낯섦','설렘','혼란','공허함','불편함','분노','기쁨'];
 const S={step:0,kws:new Set(),A:null,T:null,sd:null,ov:null,P:null,tool:null,rec:-1};
-const newOv=()=>({size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',tex:'none',ta:.6});
+const newOv=()=>({fxs:1,fxo:1,fxd:1,fxr:1,size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',tex:'none',ta:.6});
 S.ov=newOv();
 function newSeeds(){return{pal:r32(),shape:r32(),face:r32(),lay:r32()}}
 function rebuild(){S.P=design(S.A,S.T,S.sd,S.ov);build(S.P);document.documentElement.style.setProperty('--h',((S.P.h1+S.ov.hue+360)%360).toFixed(0));document.documentElement.style.setProperty('--h2',((S.P.h2+S.ov.hue+360)%360).toFixed(0))}
@@ -303,7 +305,8 @@ function tools(){
   if(S.tool==='tex')a.innerHTML=`<div class="chips">${chipRow([['none','원래'],['soft','몽글'],['fuzzy','보송'],['glossy','말랑 광택'],['sharp','까슬']],o.tex,'tex')}</div>`+(o.tex!=='none'?sr('정도','ta',0,1,.05,o.ta):'');
   if(S.tool==='size')a.innerHTML=sr('크기','size',.6,1.3,.05,o.size)+sr('회전','rot',-25,25,1,o.rot)+sr('위치','x',-60,60,1,o.x);
   if(S.tool==='motion')a.innerHTML=chipRow([[null,'자동'],['bounce','통통'],['sway','느릿'],['tremble','떨림'],['sink','가라앉음'],['tilt','갸우뚱'],['spin','뒤척임'],['pulse','팽창'],['fade','흐려짐']],o.motion);
-  if(S.tool==='fx')a.innerHTML=chipRow([[null,'자동'],['spark','반짝'],['bubble','방울'],['drop','물방울'],['firefly','반딧불'],['seed','홀씨'],['rain','비'],['aura','후광'],['petal','꽃잎'],['dust','먼지'],['qmark','물음표'],['heat','열기'],['none','없음']],o.fx);
+  if(S.tool==='fx'){const f=o.fx,on=f==null?(S.P&&S.P.fxAuto):f;
+    a.innerHTML=`<div class="chips">${chipRow([[null,'자동'],['mist','안개'],['light','확산광'],['air','공기 흐름'],['after','잔상'],['shadow','주변 그림자'],['atmos','공간 분위기'],['none','없음']],f)}</div>`+(on&&on!=='none'&&NEWFX.includes(on)?sr('속도','fxs',.3,2,.05,o.fxs)+sr('투명도','fxo',.2,1.6,.05,o.fxo)+sr('밀도','fxd',.4,2,.05,o.fxd)+sr('범위','fxr',.5,1.5,.05,o.fxr):'')}
 }
 $('tools').onclick=e=>{const t=e.target.dataset.t;if(!t)return;S.tool=S.tool===t?null:t;tools()};
 $('adj').oninput=e=>{const k=e.target.dataset.s;if(!k)return;S.ov[k]=+e.target.value;rebuild()};
@@ -345,6 +348,6 @@ window.__S=S;
 </script>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script type="module" src="match.js?v=1796751009"></script>
+<script type="module" src="match.js?v=1796751371"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 // 캐릭터 표현 공통 모듈: EMOTION MAKER, MATCH 카드, DISCOVER 상세가 같은 코드로 같은 캐릭터를 그린다.
-export const V='1796751009';
+export const V='1796751371';
 export const CUT={"1":{"w":423,"h":430,"eyes":[{"s":[207,226,34,37,0],"lid":null,"p":[226.1,217.1,14.4,18.9,156.3],"f":"eye_1_0.png","sx":203,"sy":194},{"s":[308,202,31,34,0],"lid":null,"p":[314.0,194.6,10.1,19.8,153.2],"f":"eye_1_1.png","sx":290,"sy":170}]},"2":{"w":435,"h":409,"eyes":[]},"3":{"w":426,"h":428,"eyes":[{"s":[213.7,188.3,23,28.7,103.2],"lid":null,"p":[199.9,188.2,11.6,12.2,5.0],"f":"eye_3_0.png","sx":182,"sy":171},{"s":[277.9,172,23.9,27.8,120.4],"lid":null,"p":[262.8,169.3,11.4,11.8,174.9],"f":"eye_3_1.png","sx":246,"sy":153}]},"4":{"w":442,"h":394,"eyes":[{"s":[252,172,38,27,0],"lid":146,"p":[273.0,154.2,11.2,15.5,77.9],"f":"eye_4_0.png","sx":253,"sy":134},{"s":[345,168,33,26,0],"lid":146,"p":[352.7,151.6,9.9,14.6,80.9],"f":"eye_4_1.png","sx":333,"sy":132}]},"5":{"w":444,"h":422,"eyes":[]},"6":{"w":447,"h":420,"eyes":[{"s":[173,123,34,25,0],"lid":100,"p":[148.9,109.2,10.9,13.3,4.7],"f":"eye_6_0.png","sx":130,"sy":91},{"s":[270,136,38,24,0],"lid":115,"p":[237.8,122.8,13.7,18.7,104.0],"f":"eye_6_1.png","sx":214,"sy":99}]}};
 const IM={};export const loadImg=u=>IM[u]||(IM[u]=Object.assign(new Image(),{src:u}));
 export const srcOf=id=>`assets/cut/char_0${id}.png?v=${V}`;
 const eyeSrc=f=>`assets/cut/${f}?v=${V}`;
-export const defaultOv=()=>({size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',tex:'none',ta:.6});
+export const defaultOv=()=>({size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',tex:'none',ta:.6,fxs:1,fxo:1,fxd:1,fxr:1});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const nz=i=>{i=Math.imul(i^(i>>>15),2246822519);i=Math.imul(i^(i>>>13),3266489917);return((i^(i>>>16))>>>0)/4294967296};
 // 감정 가중치 → 움직임 비율 (저장된 값이 없는 카드용)
@@ -126,6 +126,50 @@ export function drawChar(cv,id,ov,t,st){
   return true;
 }
 
+
+// ---------- 공간 효과 6종 (캐릭터 뒤/앞 별도 레이어, 장식 없이 공기·빛·그림자만) ----------
+export const NEWFX=['mist','light','air','after','shadow','atmos'];
+export const FXNAME={mist:'안개',light:'확산광',air:'공기 흐름',after:'잔상',shadow:'주변 그림자',atmos:'공간 분위기'};
+export function autoFx(g){
+  const q=(...k)=>k.reduce((a,b)=>a+g(b),0);
+  return q('슬픔','공허함')>.5?'mist':q('설렘','기쁨','아름다움')>.5?'light':q('분노','불편함')>.5?'air':q('혼란','낯섦')>.5?'atmos':q('그리움','불안')>.4?'shadow':q('편안함')>.3?'light':'mist'}
+const hs=(i,k=0)=>nz(i*7919+k*104729+13);
+function fit(c){const W=c.clientWidth,H=c.clientHeight;if(!W)return null;const d=Math.min(2,devicePixelRatio||1);
+  if(c.width!==Math.round(W*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);return[g,W,H]}
+const blob=(g,x,y,rx,ry,col,a)=>{if(a<=.003)return;g.save();g.translate(x,y);g.scale(1,ry/rx);const q=g.createRadialGradient(0,0,0,0,0,rx);
+  q.addColorStop(0,`hsla(${col},${a})`);q.addColorStop(.55,`hsla(${col},${a*.45})`);q.addColorStop(1,`hsla(${col},0)`);g.fillStyle=q;g.beginPath();g.arc(0,0,rx,0,7);g.fill();g.restore()};
+export function drawFxLayers(v,t,S,mv){
+  const L=v.layers;if(!L)return;const ov=S.ov,f=ov.fx==null?S.fxa:ov.fx;
+  const sp=ov.fxs*(S.speed||1)*.8+.2,op=ov.fxo,den=ov.fxd,rg=ov.fxr,hue=(((S.h==null?270:S.h)+(ov.hue||0))%360+360)%360;
+  const B=fit(L.back),F=fit(L.front);if(!B||!F)return;const[b,W,H]=B,[fg]=F;
+  if(f==='light'){const br=op*(.72+.28*Math.sin(t*.55*sp)),r=W*.62*Math.min(rg,1.1);
+    for(const[k,rr,aa,y]of[[0,r*.8,.9,.46],[1,r,.5,.5]]){const q=b.createRadialGradient(W/2,H*y,0,W/2,H*y,rr);
+      q.addColorStop(0,`hsla(${(hue+30)%360},100%,80%,${aa*br})`);q.addColorStop(.5,`hsla(${(hue+30)%360},100%,84%,${aa*.4*br})`);q.addColorStop(.8,`hsla(${(hue+30)%360},100%,86%,${aa*.08*br})`);q.addColorStop(1,`hsla(${hue},80%,92%,0)`);b.fillStyle=q;b.fillRect(0,0,W,H)}}
+  if(f==='atmos'){const vl=S.v||0,br=op*(.8+.2*Math.sin(t*.3*sp)),R=W*.62*Math.min(rg,1.1);
+    const col=vl<0?`225,28%,${46+vl*8}%`:`34,75%,72%`,A=(vl<0?.42:.34)*br;
+    for(const[y,rr,aa]of[[.46,R,A],[.8,R*.95,A*.7]]){const q=b.createRadialGradient(W/2,H*y,0,W/2,H*y,rr);
+      q.addColorStop(0,`hsla(${col},${aa})`);q.addColorStop(.55,`hsla(${col},${aa*.4})`);q.addColorStop(.8,`hsla(${col},${aa*.07})`);q.addColorStop(1,`hsla(${col},0)`);b.fillStyle=q;b.fillRect(0,0,W,H)}}
+  if(f==='shadow'){const lift=clamp(-(mv.ty||0)/(W*.07),-.6,1.6);
+    blob(b,W*.5+(mv.tx||0)*.3,H*.885,W*.27*(1+.22*lift)*Math.min(rg,1.15),W*.06*(1+.3*lift)*Math.min(rg,1.15),'250,25%,20%',clamp(.8*op*(1-.28*lift),0,.9))}
+  if(f==='after'){const h=v.hist;if(h&&h.length>3){const cur=h[h.length-1];
+    for(let i=1;i<=3;i++){const p=h[Math.max(0,h.length-1-i*4)],d=Math.hypot(cur.tx-p.tx,cur.ty-p.ty)/W,a=clamp(d*7,0,.32)*(1-(i-1)/3.2)*op*rg;
+      if(a<.01)continue;b.save();b.globalAlpha=a;b.translate(W*.5+p.tx,H*.88+p.ty);b.rotate(p.rz*Math.PI/180);b.scale(p.sx,p.sy);b.drawImage(v.cv,-W*.5,-H*.88,W,H);b.restore()}}}
+  if(f==='mist'){const n=Math.max(3,Math.round(6*den));
+    for(let i=0;i<n;i++){const per=9/sp+hs(i)*5,p=((t/per)+hs(i,1))%1,al=Math.pow(Math.sin(Math.PI*p),1.3);
+      const x=(.5+(hs(i,2)-.5)*.95*rg)*W+(p-.5)*W*.12,y=H*(.8+.1*hs(i,3)-.05*p),rx=W*(.15+.12*hs(i,4))*(.65+.55*p)*(.8+.4*rg);
+      blob(fg,x,y,rx,rx*.34,`${hue},22%,78%`,al*.55*op);blob(fg,x,y-rx*.03,rx*.8,rx*.26,`0,0%,100%`,al*.4*op)}}
+  if(f==='air'){const n=Math.max(3,Math.round(7*den));fg.lineCap='round';
+    for(let i=0;i<n;i++){const p=((t*.045*sp)+hs(i))%1,al=Math.sin(Math.PI*p),len=W*(.3+.25*hs(i,1))*rg,x=(-.3+p*1.6)*W,y=H*(.18+.6*hs(i,2))+Math.sin(t*.4+i*2)*H*.015;
+      for(const[c,lw,aa]of[[`hsla(${hue},15%,55%,`,W*.014,.16],['hsla(0,0%,100%,',W*.007,.6]]){const q=fg.createLinearGradient(x-len,0,x,0);q.addColorStop(0,c+'0)');q.addColorStop(.6,c+(aa*al*op)+')');q.addColorStop(1,c+'0)');
+        fg.strokeStyle=q;fg.lineWidth=lw;fg.beginPath();fg.moveTo(x-len,y+len*.04);fg.quadraticCurveTo(x-len*.5,y-len*.08,x,y);fg.stroke()}}}
+}
+export function makeLayers(cv){
+  const w=document.createElement('span');w.style.cssText=`position:relative;display:block;width:${cv.style.width||'100%'}`;
+  cv.parentNode.insertBefore(w,cv);w.appendChild(cv);cv.style.width='100%';
+  const mk=z=>{const c=document.createElement('canvas');c.style.cssText=`position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:${z}`;return c};
+  const back=mk(0),front=mk(2);cv.style.position='relative';cv.style.zIndex=1;w.insertBefore(back,cv);w.appendChild(front);return{back,front,wrap:w}}
+
 // ---------- 살아 있는 움직임(View) ----------
 const spr=(o,x,v,tg,k,c,dt)=>{o[v]+=(k*(tg-o[x])-c*o[v])*dt;o[x]+=o[v]*dt};
 let PTR=null;
@@ -140,7 +184,7 @@ export class View{
     this.I={pr:0,prv:0,hop:0,hv:0,rot:0,rv:0,near:0,nx:0,down:false,dx:0,sx0:0,t0:0,moved:0,look:null};
     this.G={x:0,y:0,vx:0,vy:0,tx:0,ty:0,next:0};this.BL={t0:-9,next:2+Math.random()*2,v:0};
     this.until=this.mode==='full'?Infinity:0;this.needs=true;this.last=0;
-    cv.style.transformOrigin='50% 88%';
+    cv.style.transformOrigin='50% 88%';this.layers=opt.layers||null;this.hist=[];
     if(!this.interactive&&this.mode==='lite'){
       cv.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')this.until=Infinity});
       cv.addEventListener('pointerleave',()=>{this.until=performance.now()+1600});
@@ -171,6 +215,7 @@ export class View{
     if(m.bounce){const hb=Math.abs(Math.sin(t*2.6*sp)),ld=Math.max(0,.18-hb)/.18;ty-=w*.07*m.bounce*hb;sy*=1-.06*m.bounce*ld;sx*=1+.05*m.bounce*ld}
     if(m.tilt){const k=Math.sin(t*.7*sp);rz+=7*m.tilt*Math.max(-.2,Math.min(1,k*1.4));tx+=3*m.tilt*k}
     // 캐릭터 고유 움직임 (직접 고른 움직임 프리셋이 있으면 절반으로 줄여 겹치지 않게)
+    const fxEff=ov.fx==null?S.fxa:ov.fx,wind=fxEff==='air'?(.5+.5*Math.sin(t*.45))*ov.fxo*(ov.fxs||1):0;tx+=wind*3.5;rz+=wind*.8*Math.sin(t*1.1);
     const SG=sig(S.id,t,ov.motion?.55:1);
     tx+=SG.tx*w;ty+=SG.ty*w;rz+=SG.rz;sx*=SG.sx;sy*=SG.sy;
     sx*=1+.22*ov.sq;sy*=1-.22*ov.sq;
@@ -194,7 +239,9 @@ export class View{
     const ok=drawChar(cv,S.id,ov,t,{gaze:G,blink:BL.v,sig:SG});
     if(ok)this.needs=false;
     const s=ov.size*(1+.03*I.near);
-    cv.style.transform=`translate(${tx+ov.x}px,${ty}px) rotate(${rz+ov.rot}deg) skewX(${ov.skew}deg) scale(${sx*s},${sy*s})`;
+    const skw=ov.skew+wind*1.8*Math.sin(t*1.7+1);
+    cv.style.transform=`translate(${tx+ov.x}px,${ty}px) rotate(${rz+ov.rot}deg) skewX(${skw}deg) scale(${sx*s},${sy*s})`;
+    if(this.layers){const hh=this.hist;hh.push({tx:tx+ov.x,ty,rz:rz+ov.rot,sx:sx*s,sy:sy*s});if(hh.length>40)hh.shift();drawFxLayers(this,t,S,{tx:tx+ov.x,ty})}
     cv.style.opacity=(1-m.fade*.5*(1-(1+Math.sin(t*.9*sp))/2)).toFixed(2);
   }
 }
@@ -217,7 +264,10 @@ export function mountAll(root){
   root.querySelectorAll('canvas[data-cv]:not([data-on])').forEach(cv=>{cv.dataset.on='1';
     let ov={},m=null;try{ov=JSON.parse(cv.dataset.ov||'{}')}catch(e){}try{m=JSON.parse(cv.dataset.m||'null')}catch(e){}
     const id=+cv.dataset.id,spec={id,ov:Object.assign(defaultOv(),ov),m:Object.assign({tremble:0,sway:.3,sink:0,spin:0,pulse:0,fade:0,bounce:0,tilt:0},m||{}),speed:+cv.dataset.sp||1,a:+cv.dataset.en||.5,v:+cv.dataset.mv||0};
-    const view=mount(cv,spec,{mode:cv.dataset.mode||'lite',interactive:cv.dataset.mode==='full'||cv.dataset.tap==='1'});
+    const nf=cv.dataset.fx;if(nf&&NEWFX.includes(nf)&&ov.fx!=='none')spec.fxa=nf;
+    const lay=(ov.fx!=null?NEWFX.includes(ov.fx):!!spec.fxa)?makeLayers(cv):null;
+    spec.h=+cv.dataset.h||270;
+    const view=mount(cv,spec,{layers:lay,mode:cv.dataset.mode||'lite',interactive:cv.dataset.mode==='full'||cv.dataset.tap==='1'});
     // 목록 카드는 정지 화면에서는 호흡·부유 없이 가만히 둔다
     if(view.mode==='lite')view.frozen=1.3;
     view.base=spec;
