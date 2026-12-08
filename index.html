@@ -97,7 +97,13 @@ details#opt .fld{margin-top:8px}
 #dstage{width:min(86vw,44dvh);aspect-ratio:1;display:flex}
 #dstage .cvw{width:100%}
 #dtx{font-size:15px;max-width:300px;line-height:1.5}
-#dnm{width:min(100%,300px);height:46px;border:none;border-radius:14px;background:rgba(255,255,255,.7);padding:0 14px;font-size:16px;font-family:inherit;text-align:center;color:var(--ink);outline:none}
+#nmrow{display:none;flex:none;flex-direction:column;align-items:center;gap:2px;padding:2px 24px 0}
+#nmrow .ln{display:flex;align-items:center;gap:6px;border-bottom:1px solid rgba(27,26,25,.14);padding:0 2px}
+#nmrow .pen{font-size:14px;color:var(--mute);line-height:1}
+#nm2{width:150px;height:30px;border:none;background:transparent;font-size:16px;font-family:inherit;text-align:center;color:var(--ink);outline:none;padding:0}
+#nm2::placeholder{color:rgba(27,26,25,.28)}
+#nmrow small{font-size:11px;color:var(--mute)}
+#adj:empty{display:none;min-height:0}
 #done .row{display:flex;gap:10px;width:min(100%,340px);margin-top:10px}
 #done .row button{flex:1;height:52px;border-radius:999px;border:none;font-size:15px;font-family:inherit;background:rgba(255,255,255,.7);color:var(--ink)}
 #done .row button.m{background:#0b0b0b;color:#fff}
@@ -122,6 +128,7 @@ details#opt .fld{margin-top:8px}
 <div class="scr" id="s3">
   <div id="read"></div>
   <div id="stage"><div class="cvw" id="cvw"><canvas id="fxb"></canvas><canvas id="cv"></canvas><div id="fx"></div><canvas id="fxc"></canvas><canvas id="fxn"></canvas></div></div>
+  <div id="nmrow"><div class="ln"><span class="pen">✎</span><input id="nm2" type="text" maxlength="24" autocomplete="off" aria-label="닉네임 (선택)"></div><small>닉네임 (선택)</small></div>
   <div id="ctl"><div id="adj"></div><div class="chips" id="tools"></div></div>
 </div>
 
@@ -138,7 +145,6 @@ details#opt .fld{margin-top:8px}
 <div id="done">
   <div id="dstage"></div>
   <div id="dtx"></div>
-  <input id="dnm" type="text" placeholder="이 감정에 이름을 붙여보세요 (선택)" maxlength="24">
   <button id="meetgo" class="m" style="width:min(100%,340px);height:54px;border:none;border-radius:999px;background:#0b0b0b;color:#fff;font-size:16px;font-family:inherit;margin-top:6px">LIVE에서 사람 만나기</button>
   <p id="dmsg" style="font-size:12px;color:var(--mute);margin:0;min-height:16px"></p>
   <div class="row"><button id="again">새로 만들기</button><button id="close">닫기</button></div>
@@ -300,7 +306,7 @@ function rebuild(){S.P=design(S.A,S.T,S.sd,S.ov);build(S.P);document.documentEle
 
 function ui(){
   const s=S.step;
-  document.querySelectorAll('.scr').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.scr').forEach(e=>e.classList.remove('on'));$('nmrow').style.display='none';
   $('dots').innerHTML=[0,1,2].map(i=>`<i class="${i===s?'on':''}"></i>`).join('');
   $('back').style.visibility=s===2?'visible':'hidden';
   $('foot').className=s===1?'hide':s===2?'r':'';
@@ -312,7 +318,7 @@ function ui(){
     $('s3').classList.add('on');$('q').textContent='감정을 읽는 중';$('read').innerHTML='';$('adj').innerHTML='';$('tools').innerHTML='';
   }else{
     $('s3').classList.add('on');$('q').textContent='당신의 감정이에요';$('sub').textContent='그대로 써도 좋아요';
-    $('next').textContent='이 감정으로 완성';$('next').disabled=false;
+    $('nmrow').style.display='flex';$('next').textContent='이 감정으로 완성';$('next').disabled=false;
     $('read').innerHTML=S.A.unknown?'<span>말로 옮기기 어려운 감정</span>':S.T.keys.slice(0,3).map(k=>`<span>${k}</span>`).join('');
     tools();
   }
@@ -428,7 +434,7 @@ const sr=(l,k,mn,mx,st,v)=>`<label class="sr"><span>${l}</span><input type="rang
 function tools(){
   $('tools').innerHTML=TOOLS.map(([k,l])=>`<button class="chip sm ${S.tool===k?'on':''}" data-t="${k}">${l}</button>`).join('');
   const o=S.ov,a=$('adj');
-  if(!S.tool){a.innerHTML='고치고 싶은 곳만 눌러보세요';return}
+  if(!S.tool){a.innerHTML='';return}
   const hasEyes=!!((CUT[S.P&&S.P.idx]||{}).eyes||[]).length;
   if(S.tool==='color')a.innerHTML=sr('색조','hue',-180,180,5,o.hue)+sr('선명도','sat',.2,1.8,.05,o.sat)+sr('밝기','lit',.8,1.2,.02,o.lit)+`<button class="chip sm" data-a="rcolor">원래 색</button>`;
   if(S.tool==='shape')a.innerHTML=sr('길쭉 ↔ 납작','sq',-1,1,.05,o.sq)+sr('기울임','skew',-12,12,.5,o.skew)+sr('말랑','jelly',0,1,.05,o.jelly);
@@ -463,19 +469,18 @@ function save(name){
     localStorage.setItem('em_chars',JSON.stringify(a));return true}catch(e){return false}
 }
 function finish(){
-  S.rec=-1;save('');draftClear();
+  S.rec=-1;save($('nm2').value);draftClear();
   $('dstage').appendChild($('cvw'));
   $('dtx').textContent=($('tx').value.trim()||S.T.keys.slice(0,3).join(' · '))+(S.venue?'  —  '+S.venue.name:'');
-  $('dnm').value='';$('done').classList.add('show');resize();
+  $('done').classList.add('show');resize();
 }
 function closeDone(){$('done').classList.remove('show');$('stage').appendChild($('cvw'));resize()}
-$('dnm').onchange=()=>save($('dnm').value);
 $('close').onclick=closeDone;
 $('meetgo').onclick=()=>{
   // 저장이 정상 완료된 경우에만 LIVE 로 이동
-  if(!save($('dnm').value)){$('dmsg').textContent='저장하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 눌러주세요.';return}
+  if(!save($('nm2').value)){$('dmsg').textContent='저장하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 눌러주세요.';return}
   $('dmsg').textContent='';try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch()};
-$('again').onclick=()=>{closeDone();$('tx').value='';S.venue=null;S.work=S.artist=S.note=null;['wk1','ar1','nt1'].forEach(i=>$(i).value='');$('opt').open=false;paintV();draftClear();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
+$('again').onclick=()=>{closeDone();$('nm2').value='';$('tx').value='';S.venue=null;S.work=S.artist=S.note=null;['wk1','ar1','nt1'].forEach(i=>$(i).value='');$('opt').open=false;paintV();draftClear();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
 
 ui();requestAnimationFrame(loop);
 window.__S=S;
