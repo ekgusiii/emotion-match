@@ -68,7 +68,7 @@ details#opt .fld{margin-top:8px}
 .cvw{position:relative}
 .cvw canvas{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;position:relative;z-index:1}
 .cvw::after{content:'';position:absolute;left:18%;right:18%;bottom:3%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,50,80,.22),rgba(60,50,80,0));filter:blur(3px);pointer-events:none}
-#fxb,#fxn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#fxb{z-index:0}#fxn{z-index:2}
+#fxb,#fxn{position:absolute;left:-25%;top:-25%;width:150%;height:150%;pointer-events:none}#fxb{z-index:0}#fxn{z-index:2}
 .cvw.sh::after{opacity:0}
 #fxc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -253,12 +253,12 @@ function traits(A){
 // 캐릭터 디자인은 만들지 않는다. assets/ 의 확정 이미지 6장 중 감정에 맞는 것을 고른다.
 // 새 캐릭터가 확정되면 이 표에 한 줄만 추가하면 된다.
 const CHARS=[
- {id:1,n:'솜뭉치',src:'assets/cut/char_01.png?v=1796752827',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
- {id:2,n:'젤리별',src:'assets/cut/char_02.png?v=1796752827',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
- {id:3,n:'이끼덩이',src:'assets/cut/char_03.png?v=1796752827',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
- {id:4,n:'비구름',src:'assets/cut/char_04.png?v=1796752827',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
- {id:5,n:'별불꽃',src:'assets/cut/char_05.png?v=1796752827',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
- {id:6,n:'똬리',src:'assets/cut/char_06.png?v=1796752827',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
+ {id:1,n:'솜뭉치',src:'assets/cut/char_01.png?v=1796762192',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
+ {id:2,n:'젤리별',src:'assets/cut/char_02.png?v=1796762192',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
+ {id:3,n:'이끼덩이',src:'assets/cut/char_03.png?v=1796762192',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
+ {id:4,n:'비구름',src:'assets/cut/char_04.png?v=1796762192',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
+ {id:5,n:'별불꽃',src:'assets/cut/char_05.png?v=1796762192',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
+ {id:6,n:'똬리',src:'assets/cut/char_06.png?v=1796762192',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
 ];
 function pickChar(A,sd){
   const rr=rng(sd.lay);
@@ -282,7 +282,7 @@ function design(A,T,sd,ov){
 /* ============ 3. 화면에 올리기 (크기·위치·회전·움직임·작은 효과만) ============ */
 const cv=$('cv'),fxl=$('fx');
 let cur=null;
-import {CUT,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx} from './charview.js?v=1796752827';
+import {CUT,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx} from './charview.js?v=1796762192';
 function build(P){
   const k=P.c.id;loadImg(srcOf(k));
   const f=P.fx||P.fxAuto;
@@ -545,6 +545,6 @@ window.__S=S;
 </script>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script type="module" src="match.js?v=1796800000"></script>
+<script type="module" src="match.js?v=1796762193"></script>
 </body>
 </html>

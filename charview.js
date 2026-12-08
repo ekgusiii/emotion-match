@@ -134,9 +134,12 @@ export function autoFx(g){
   const q=(...k)=>k.reduce((a,b)=>a+g(b),0);
   return q('슬픔','공허함')>.5?'mist':q('설렘','기쁨','아름다움')>.5?'light':q('분노','불편함')>.5?'air':q('혼란','낯섦')>.5?'atmos':q('그리움','불안')>.4?'shadow':q('편안함')>.3?'light':'mist'}
 const hs=(i,k=0)=>nz(i*7919+k*104729+13);
-function fit(c){const W=c.clientWidth,H=c.clientHeight;if(!W)return null;const d=Math.min(2,devicePixelRatio||1);
-  if(c.width!==Math.round(W*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
-  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);return[g,W,H]}
+// 효과 캔버스는 캐릭터 상자보다 사방 25% 크게 깔아서, 빛·안개가 상자 모서리에서 끊기지 않고 자연스럽게 번지게 한다.
+// 그리는 좌표는 그대로 '캐릭터 상자' 기준(W,H)이고, 상자 밖(음수·W 초과)도 보인다.
+export const FXEXT=.25;
+function fit(c){const CW=c.clientWidth,CH=c.clientHeight;if(!CW)return null;const k=1+2*FXEXT,W=CW/k,H=CH/k,d=Math.min(2,devicePixelRatio||1);
+  if(c.width!==Math.round(CW*d)){c.width=Math.round(CW*d);c.height=Math.round(CH*d)}
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,CW,CH);g.setTransform(d,0,0,d,W*FXEXT*d,H*FXEXT*d);return[g,W,H]}
 const blob=(g,x,y,rx,ry,col,a)=>{if(a<=.003)return;g.save();g.translate(x,y);g.scale(1,ry/rx);const q=g.createRadialGradient(0,0,0,0,0,rx);
   q.addColorStop(0,`hsla(${col},${a})`);q.addColorStop(.55,`hsla(${col},${a*.45})`);q.addColorStop(1,`hsla(${col},0)`);g.fillStyle=q;g.beginPath();g.arc(0,0,rx,0,7);g.fill();g.restore()};
 export function drawFxLayers(v,t,S,mv){
@@ -145,11 +148,11 @@ export function drawFxLayers(v,t,S,mv){
   const B=fit(L.back),F=fit(L.front);if(!B||!F)return;const[b,W,H]=B,[fg]=F;
   if(f==='light'){const br=op*(.72+.28*Math.sin(t*.55*sp)),r=W*.62*Math.min(rg,1.1);
     for(const[k,rr,aa,y]of[[0,r*.8,.9,.46],[1,r,.5,.5]]){const q=b.createRadialGradient(W/2,H*y,0,W/2,H*y,rr);
-      q.addColorStop(0,`hsla(${(hue+30)%360},100%,80%,${aa*br})`);q.addColorStop(.5,`hsla(${(hue+30)%360},100%,84%,${aa*.4*br})`);q.addColorStop(.8,`hsla(${(hue+30)%360},100%,86%,${aa*.08*br})`);q.addColorStop(1,`hsla(${hue},80%,92%,0)`);b.fillStyle=q;b.fillRect(0,0,W,H)}}
+      q.addColorStop(0,`hsla(${(hue+30)%360},100%,80%,${aa*br})`);q.addColorStop(.5,`hsla(${(hue+30)%360},100%,84%,${aa*.4*br})`);q.addColorStop(.8,`hsla(${(hue+30)%360},100%,86%,${aa*.08*br})`);q.addColorStop(1,`hsla(${hue},80%,92%,0)`);b.fillStyle=q;b.fillRect(-W*FXEXT,-H*FXEXT,W*(1+2*FXEXT),H*(1+2*FXEXT))}}
   if(f==='atmos'){const vl=S.v||0,br=op*(.8+.2*Math.sin(t*.3*sp)),R=W*.62*Math.min(rg,1.1);
     const col=vl<0?`225,28%,${46+vl*8}%`:`34,75%,72%`,A=(vl<0?.42:.34)*br;
     for(const[y,rr,aa]of[[.46,R,A],[.8,R*.95,A*.7]]){const q=b.createRadialGradient(W/2,H*y,0,W/2,H*y,rr);
-      q.addColorStop(0,`hsla(${col},${aa})`);q.addColorStop(.55,`hsla(${col},${aa*.4})`);q.addColorStop(.8,`hsla(${col},${aa*.07})`);q.addColorStop(1,`hsla(${col},0)`);b.fillStyle=q;b.fillRect(0,0,W,H)}}
+      q.addColorStop(0,`hsla(${col},${aa})`);q.addColorStop(.55,`hsla(${col},${aa*.4})`);q.addColorStop(.8,`hsla(${col},${aa*.07})`);q.addColorStop(1,`hsla(${col},0)`);b.fillStyle=q;b.fillRect(-W*FXEXT,-H*FXEXT,W*(1+2*FXEXT),H*(1+2*FXEXT))}}
   if(f==='shadow'){const lift=clamp(-(mv.ty||0)/(W*.07),-.6,1.6);
     blob(b,W*.5+(mv.tx||0)*.3,H*.885,W*.27*(1+.22*lift)*Math.min(rg,1.15),W*.06*(1+.3*lift)*Math.min(rg,1.15),'250,25%,20%',clamp(.8*op*(1-.28*lift),0,.9))}
   if(f==='after'){const h=v.hist;if(h&&h.length>3){const cur=h[h.length-1];
@@ -167,7 +170,7 @@ export function drawFxLayers(v,t,S,mv){
 export function makeLayers(cv){
   const w=document.createElement('span');w.style.cssText=`position:relative;display:block;width:${cv.style.width||'100%'}`;
   cv.parentNode.insertBefore(w,cv);w.appendChild(cv);cv.style.width='100%';
-  const mk=z=>{const c=document.createElement('canvas');c.style.cssText=`position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:${z}`;return c};
+  const mk=z=>{const c=document.createElement('canvas');c.style.cssText=`position:absolute;left:-25%;top:-25%;width:150%;height:150%;pointer-events:none;z-index:${z}`;return c};
   const back=mk(0),front=mk(2);cv.style.position='relative';cv.style.zIndex=1;w.insertBefore(back,cv);w.appendChild(front);return{back,front,wrap:w}}
 
 // ---------- 살아 있는 움직임(View) ----------
