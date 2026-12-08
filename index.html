@@ -22,7 +22,6 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 #sub{font-size:14px;color:var(--mute);margin:8px 0 0;min-height:20px}
 .scr{flex:1;min-height:0;display:none;flex-direction:column}
 .scr.on{display:flex}
-/* step 1 */
 #s1{padding:18px 24px 0;gap:16px;overflow:auto}
 #tx{width:100%;min-height:112px;border:none;border-radius:20px;background:rgba(255,255,255,.7);padding:16px;font-size:16px;line-height:1.5;font-family:inherit;color:var(--ink);resize:none;outline:none}
 #tx::placeholder{color:rgba(27,26,25,.35)}
@@ -30,12 +29,12 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 .chip{padding:11px 16px;border-radius:999px;border:none;background:rgba(255,255,255,.6);font-size:14px;color:var(--ink);font-family:inherit}
 .chip.on{background:var(--ink);color:#fff}
 .chip.sm{padding:8px 13px;font-size:13px}
-/* step 3 */
 #read{min-height:32px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px 24px 0}
 #read span{font-size:12px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.55)}
-#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 16px}
-#stage svg{width:min(100%,46dvh);height:auto;max-height:100%;overflow:visible}
-#stage.gen svg{animation:emerge 2.2s cubic-bezier(.2,.7,.2,1) forwards}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px}
+.cvw{width:min(100%,54dvh);aspect-ratio:1;max-height:100%}
+.cvw canvas{width:100%;height:100%;display:block;touch-action:none}
+#stage.gen .cvw{animation:emerge 2.2s cubic-bezier(.2,.7,.2,1) forwards}
 @keyframes emerge{from{opacity:0;transform:scale(.25);filter:blur(26px)}60%{opacity:.8;filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
 #ctl{padding:0 24px;min-height:110px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
 #adj{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mute);gap:8px;flex-wrap:wrap}
@@ -43,24 +42,25 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 .sl input{-webkit-appearance:none;appearance:none;width:100%;height:40px;border-radius:999px;background:var(--track,rgba(255,255,255,.6));outline:none;margin:0}
 .sl input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);border:none}
 .sl input::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);border:none}
-/* foot */
 #foot{padding:12px 24px calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;flex:none}
 #next{flex:1;height:56px;border:none;border-radius:999px;background:#0b0b0b;color:#fff;font-size:16px;font-weight:500;font-family:inherit}
 #next:disabled{opacity:.25}
 #re{height:56px;padding:0 22px;border:none;border-radius:999px;background:rgba(255,255,255,.65);color:var(--ink);font-size:15px;font-family:inherit;display:none}
 #foot.r #re{display:block}
 #foot.hide{display:none}
-/* done */
 #done{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;
   background:linear-gradient(180deg,hsl(var(--h) 40% 96%),hsl(var(--h2) 42% 86%))}
 #done.show{display:flex}
-#done svg{width:min(72vw,38dvh);height:auto;overflow:visible}
-#dtx{font-size:15px;color:var(--ink);max-width:300px;line-height:1.5}
+#dstage{width:min(86vw,44dvh);aspect-ratio:1;display:flex}
+#dstage .cvw{width:100%}
+#dtx{font-size:15px;max-width:300px;line-height:1.5}
 #dnm{width:min(100%,300px);height:46px;border:none;border-radius:14px;background:rgba(255,255,255,.7);padding:0 14px;font-size:16px;font-family:inherit;text-align:center;color:var(--ink);outline:none}
 #done .row{display:flex;gap:10px;width:min(100%,340px);margin-top:10px}
 #done .row button{flex:1;height:52px;border-radius:999px;border:none;font-size:15px;font-family:inherit;background:rgba(255,255,255,.7);color:var(--ink)}
 #done .row button.m{background:#0b0b0b;color:#fff}
+#nogl{display:none;padding:24px;text-align:center;color:var(--mute);font-size:14px}
 </style>
+<script type="importmap">{"imports":{"three":"./vendor/three-bundle.js"}}</script>
 </head>
 <body>
 <header><button id="back">←</button><div id="dots"></div><div class="sp"></div></header>
@@ -73,40 +73,44 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 
 <div class="scr" id="s3">
   <div id="read"></div>
-  <div id="stage"><svg id="svg" viewBox="0 0 400 400"></svg></div>
+  <div id="stage"><div class="cvw" id="cvw"><canvas id="cv"></canvas></div></div>
   <div id="ctl"><div id="adj"></div><div class="chips" id="tools"></div></div>
 </div>
 
 <div id="foot"><button id="re">다시 생성</button><button id="next">감정 만들기</button></div>
 
 <div id="done">
-  <svg id="svg2" viewBox="0 0 400 400"></svg>
+  <div id="dstage"></div>
   <div id="dtx"></div>
   <input id="dnm" type="text" placeholder="이 감정에 이름을 붙여보세요 (선택)" maxlength="24">
   <div class="row"><button id="again">새로 만들기</button><button class="m" id="close">닫기</button></div>
 </div>
 
-<script>
-const N=12,R=108,C=200;
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three';
+
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const $=id=>document.getElementById(id);
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const r32=()=>(Math.random()*4294967296)>>>0;
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 
-/* ============ 1. 감정 해석 (규칙 매핑이 아니라 '조합'을 읽는다) ============ */
+/* ============ 1. 감정 해석 ============ */
 // v:기분 a:에너지 t:긴장 o:비어있음 d:뒤틀림 s:부드러움 h:색 tr:투명도
 const EMO={
  '슬픔':{v:-.7,a:.15,t:.2,o:.25,d:.2,s:.85,h:215,tr:.3},
- '편안함':{v:.6,a:.1,t:0,o:.05,d:.05,s:1,h:190,tr:.35},
+ '편안함':{v:.6,a:.1,t:0,o:.05,d:.05,s:1,h:165,tr:.35},
  '그리움':{v:-.2,a:.2,t:.1,o:.55,d:.25,s:.7,h:268,tr:.7},
  '불안':{v:-.5,a:.85,t:.95,o:.1,d:.5,s:.15,h:78,tr:.15},
  '아름다움':{v:.7,a:.35,t:.1,o:.1,d:.1,s:.75,h:330,tr:.4},
  '낯섦':{v:-.1,a:.4,t:.4,o:.2,d:.75,s:.3,h:150,tr:.3},
- '설렘':{v:.8,a:.9,t:.4,o:.05,d:.3,s:.6,h:12,tr:.25},
+ '설렘':{v:.8,a:.9,t:.4,o:.05,d:.3,s:.6,h:18,tr:.25},
  '혼란':{v:-.3,a:.8,t:.6,o:.1,d:.85,s:.2,h:290,tr:.3},
  '공허함':{v:-.5,a:.05,t:.1,o:.95,d:.2,s:.5,h:232,tr:.85},
- '불편함':{v:-.6,a:.5,t:.8,o:.1,d:.85,s:.1,h:38,tr:.1}
+ '불편함':{v:-.6,a:.5,t:.8,o:.1,d:.85,s:.1,h:38,tr:.1},
+ '분노':{v:-.8,a:.9,t:1,o:0,d:.3,s:.1,h:5,tr:0},
+ '기쁨':{v:.9,a:.6,t:0,o:0,d:.1,s:.85,h:48,tr:.2}
 };
 const LEX=[
  [/슬프|슬픈|슬픔|먹먹|울컥|눈물|서글|애잔/,'슬픔'],
@@ -118,7 +122,9 @@ const LEX=[
  [/설레|설렘|두근|벅차|신나|기대|짜릿/,'설렘'],
  [/혼란|혼돈|헷갈|복잡|모르겠|어지럽|뒤죽|갈피/,'혼란'],
  [/공허|텅|허전|비어|허무|외롭|쓸쓸|아무것도/,'공허함'],
- [/불편|거북|찜찜|답답|께름|불쾌|어색|꺼림/,'불편함']
+ [/불편|거북|찜찜|답답|께름|불쾌|어색|꺼림/,'불편함'],
+ [/화나|화가|분노|짜증|열받|빡|억울|성질|울화/,'분노'],
+ [/기쁘|기쁨|행복|즐거|좋았|좋아|웃음|뿌듯|상쾌/,'기쁨']
 ];
 function analyze(text,kws){
   const w={};Object.keys(EMO).forEach(k=>w[k]=0);
@@ -155,161 +161,251 @@ function traits(A){
   return T;
 }
 
-/* ============ 2. 디자인 (같은 감정이어도 씨앗이 다르면 다른 형태) ============ */
-const EYE={'슬픔':['lens','closed'],'편안함':['closed','closed','dot'],'그리움':['ring','lens'],'불안':['lens','dot','ring'],'아름다움':['lens','closed'],'낯섦':['slit','ring','lens'],'설렘':['dot','lens'],'혼란':['slit','ring','dot'],'공허함':['ring','ring','slit'],'불편함':['slit','lens']};
-const MOU={'슬픔':['arc','line'],'편안함':['arc','line'],'그리움':['none','dot'],'불안':['wave','slash'],'아름다움':['arc','dot'],'낯섦':['none','slash','dot'],'설렘':['arc','dot'],'혼란':['wave','slash','none'],'공허함':['none','dot'],'불편함':['slash','wave','line']};
-function radiiFor(r,amp,tension,asym,sag,soft){
-  const p1=r()*6.28,p2=r()*6.28,p3=r()*6.28,out=[];
-  for(let i=0;i<N;i++){
-    const a=i/N*Math.PI*2;
-    const n=.5*Math.sin(2*a+p1)+.35*Math.sin(3*a+p2)+.25*Math.sin(5*a+p3);
-    let v=1+amp*n+(r()-.5)*tension*amp*1.4;
-    v*=1+asym*Math.cos(a-p1);
-    v*=1+sag*.3*(1-Math.cos(a))/2;
-    v*=1-.07*(1+Math.cos(a))/2;
-    out.push(clamp(v,.55,1.42));
-  }
-  return out;
-}
+/* ============ 2. 디자인 값 (감정 비율 → 몸·얼굴·재질·움직임) ============ */
+const EYE={'슬픔':['lens','closed'],'편안함':['closed','lens','dot'],'그리움':['ring','lens'],'불안':['lens','ring','dot'],'아름다움':['lens','closed'],'낯섦':['slit','ring','lens'],'설렘':['lens','dot'],'혼란':['slit','ring','dot'],'공허함':['ring','ring','slit'],'불편함':['slit','lens'],'분노':['lens','slit'],'기쁨':['lens','dot','closed']};
+const MOU={'슬픔':['arc','line'],'편안함':['arc','line'],'그리움':['none','dot'],'불안':['wave','slash'],'아름다움':['arc','dot'],'낯섦':['none','slash','dot'],'설렘':['arc','dot'],'혼란':['wave','slash','none'],'공허함':['none','dot'],'불편함':['slash','wave','line'],'분노':['line','slash','wave'],'기쁨':['arc','arc','dot']};
 function design(A,T,sd,ov){
   const rp=rng(sd.pal),rs=rng(sd.shape),rf=rng(sd.face),rl=rng(sd.lay);
   const P={sd,T,A};
-  P.h1=(T.h+(rp()-.5)*28+ov.hue+720)%360;
+  P.h1=(T.h+(rp()-.5)*24+ov.hue+720)%360;
   P.h2=(T.h2+(rp()-.5)*30+ov.hue+720)%360;
   if(Math.abs(((P.h1-P.h2)+540)%360-180)<35)P.h2=(P.h2+70)%360;
-  P.s=clamp(34+T.a*38+(1-T.tr)*10,30,78);
-  P.l=clamp(56+T.v*8+T.tr*6,46,72);
-  P.tr=ov.tex==='clear'?.1:ov.tex==='glass'?.85:ov.tex==='void'?.55:T.tr;
-  P.hollow=ov.tex==='void'?.85:ov.tex?0:(T.o>.3?clamp((T.o-.25)*1.2,0,1):0);
+  P.s=clamp(48+T.a*30,45,82);
+  P.l=clamp(52+T.v*7+T.tr*8,42,68);
   P.size=ov.size;
-  P.soft=T.s;
-  const amp=(.1+T.d*.3+T.t*.1)*ov.amp;
-  const asym=T.d*.3*(.5+rs()*.5),sag=Math.max(0,-T.v)*T.s;
-  const nL=2+(T.mixed>.45?1:0);P.layers=[];
-  for(let i=0;i<nL;i++){
-    P.layers.push({sc:i===0?1:i===1?.84+rl()*.14:.5+rl()*.12,
-      dx:i?(rl()-.5)*(30+T.mixed*30):0,dy:i?(rl()-.2)*30:0,rot:i?(rl()-.5)*50:0,
-      radii:radiiFor(rs,amp*(i?1.3:1),T.t,asym,sag,T.s),
-      op:i===0?clamp(.97-P.tr*.5,.45,.97):i===1?.55:.4,hue:i===1?P.h2:P.h1,front:i===2});
-  }
-  P.inner=radiiFor(rs,.15,0,0,0,1);P.innerOff=[(rs()-.5)*18,(rs()-.5)*18+6];
-  P.gloss=[rl()*40-20,rl()*14-7,.15+T.s*.5];
+  const sad=clamp(-T.v*(1-T.a)*1.5,0,1),anger=clamp(-T.v*T.t*T.a*1.7,0,1),worry=clamp(T.t*(1-anger)*(T.v<0?.8:.3),0,1);
+  P.sad=sad;P.anger=anger;P.worry=worry;
+  // 몸
+  const k=ov.amp;
+  P.body={p1:rs()*6.28,p2:rs()*6.28,p3:rs()*6.28,amp:(.03+T.d*.1+T.t*.02)*k,asym:T.d*.07*(rs()-.3)*k,sag:clamp(sad*1.1+(1-T.t)*.15*T.s,0,1),
+    W:1+.22*sad+.06*T.s-.04*anger,H:1-.24*sad+.16*anger*1+.08*T.t,wr:(.005+.012*T.t+.01*T.d)*k,sp:.7+T.a*1.1};
+  // 재질
+  const tex=ov.tex||'auto';
+  P.tex=tex;
+  P.rough=tex==='mochi'?.62:tex==='glass'?.04:clamp(.1+.4*(1-T.a)*T.s,.1,.55);
+  P.opacity=tex==='glass'?.62:tex==='jelly'||tex==='mochi'||tex==='fur'?1:clamp(1-T.tr*.45,.58,1);
+  P.fur={len:.09+.1*T.t+.06*anger,grav:-(.12*sad+.04*T.s*(1-T.a)),dens:46};
   // 얼굴: 비대칭, 어긋난 위치
-  const tot=T.keys.reduce((s,k)=>s+A.w[k],0);
-  const pick=()=>{let x=rf()*tot;for(const k of T.keys){x-=A.w[k];if(x<=0)return k}return T.keys[0]};
-  const fx=C+(rf()-.5)*2*(16+T.d*30),fy=188+(rf()-.5)*2*(8+T.d*26);
-  let n=2;if(T.d>.6&&rf()<.45)n=rf()<.5?1:3;if(T.o>.7)n=2;
-  const base=11+rf()*10,gap=38+rf()*18,eyes=[];
+  const tot=T.keys.reduce((s,k2)=>s+A.w[k2],0);
+  const pick=()=>{let x=rf()*tot;for(const k2 of T.keys){x-=A.w[k2];if(x<=0)return k2}return T.keys[0]};
+  const fx=C2+(rf()-.5)*2*(3+T.d*9),fy=192+(rf()-.5)*2*(3+T.d*8);
+  let n=2;if(T.d>.8&&rf()<.25)n=3;
+  const base=15+rf()*8,gap=46+rf()*10,eyes=[];
   for(let i=0;i<n;i++){
     const pool=EYE[pick()];
-    eyes.push({x:fx+(i-(n-1)/2)*gap+(rf()-.5)*T.d*22,y:fy+(rf()-.5)*T.d*34,r:base*(1-asym*1.2*rf()),type:pool[Math.floor(rf()*pool.length)],rot:(rf()-.5)*50*(.3+T.d)});
+    const ty=rf()<.78?'lens':pool[Math.floor(rf()*pool.length)];
+    eyes.push({x:fx+(i-(n-1)/2)*gap,y:fy+(rf()-.5)*T.d*10,r:base*(1-T.d*.3*rf()),type:ty,rot:(rf()-.5)*14*(.3+T.d),s:n===2?(i?1:-1):n===3?(i-1):0});
   }
-  P.eyes=eyes;
+  P.eyes=eyes;P.fx=fx;P.fy=fy;
   const mp=MOU[pick()],mt=mp[Math.floor(rf()*mp.length)];
-  P.mouth={type:mt,x:clamp(fx+(rf()-.5)*T.d*60,C-70,C+70),y:clamp(fy+52+rf()*T.d*30,215,290),w:14+rf()*14,k:clamp(T.v+(rf()-.5)*T.mixed*1.2,-1,1),
-    rot:mt==='slash'?(rf()<.5?1:-1)*(35+rf()*40):(rf()-.5)*T.d*40};
-  P.tilt=(rf()-.5)*T.d*24;P.fx=fx;P.fy=fy;
-  // 움직임: 감정 하나가 아니라 섞인 비율로
-  const w=A.w,g=k=>w[k]||0;
-  P.m={tremble:clamp(g('불안')+g('불편함')*.4,0,1),sway:g('편안함'),sink:clamp(g('슬픔')+g('공허함')*.3,0,1),spin:clamp(g('혼란')+g('낯섦')*.3,0,1),pulse:g('설렘'),fade:clamp(g('그리움')+g('공허함')*.5,0,1)};
+  const mtype=(mt==='slash'||(mt==='none'&&T.o<.6))?'line':mt;
+  P.mouth={type:mtype,x:clamp(fx+(rf()-.5)*T.d*22,C2-30,C2+30),y:clamp(fy+46+rf()*T.d*10,232,262),w:20+rf()*12,k:clamp(T.v*1.3+(rf()-.5)*T.mixed*.6,-1,1),rot:(rf()-.5)*T.d*16};
+  P.tilt=clamp(.55*anger-.5*sad-.45*worry,-.7,.7);
+  P.cover=clamp(.08+.5*(1-T.a)*(1-T.t)+.2*sad+.22*anger,0,.62);
+  P.brow=Math.abs(P.tilt)>.1||T.t>.4;
+  // 움직임
+  const w=A.w,g=k2=>w[k2]||0;
+  P.m={tremble:clamp(g('불안')+g('불편함')*.4+g('분노')*.3,0,1),sway:clamp(g('편안함')+g('기쁨')*.3,0,1),sink:clamp(g('슬픔')+g('공허함')*.3,0,1),spin:clamp(g('혼란')+g('낯섦')*.3,0,1),pulse:clamp(g('설렘')+g('분노')*.5+g('기쁨')*.4,0,1),fade:clamp(g('그리움')+g('공허함')*.5,0,1)};
   if(Math.max(...Object.values(P.m))<.25)P.m.sway=.3;
-  if(ov.motion){Object.keys(P.m).forEach(k=>P.m[k]=0);P.m[ov.motion]=1}
+  if(ov.motion){Object.keys(P.m).forEach(k2=>P.m[k2]=0);P.m[ov.motion]=1}
   P.speed=.6+T.a*1.2;
-  P.parts=(g('설렘')>.35||ov.motion==='pulse')?Array.from({length:12},()=>({a:rl()*6.28,ph:rl(),sp:.25+rl()*.35})):[];
+  P.partsN=(g('설렘')>.35||g('기쁨')>.5||ov.motion==='pulse')?12:0;
+  P.hollow=T.o;
   return P;
 }
+const C2=200;
 
-/* ============ 3. 그리기 ============ */
-function pathD(radii,sc,dx,dy,rot,f){
-  const ro=rot*Math.PI/180,p=radii.map((r,i)=>{
-    const a=i/N*Math.PI*2-Math.PI/2;
-    let x=Math.cos(a)*R*r*sc,y=Math.sin(a)*R*r*sc;
-    x*=1-.2*clamp(-y/(R*sc),0,1);
-    return[C+dx+x*Math.cos(ro)-y*Math.sin(ro),C+dy+10+x*Math.sin(ro)+y*Math.cos(ro)];
+/* ============ 3. 3D 렌더링 (Three.js) ============ */
+const cv=$('cv');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){renderer=null}
+if(!renderer){document.body.insertAdjacentHTML('beforeend','<div id="nogl" style="display:block">이 기기에서는 3D를 켤 수 없어요.</div>')}
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(30,1,.1,50);
+camera.position.set(0,.3,5.9);camera.lookAt(0,-.2,0);
+const FLOOR=-1.25;
+if(renderer){
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.toneMapping=THREE.NeutralToneMapping||THREE.NoToneMapping;
+  renderer.setClearColor(0x000000,0);
+  const pm=new THREE.PMREMGenerator(renderer);
+  scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+  const dl=new THREE.DirectionalLight(0xffffff,1.4);dl.position.set(-2.5,4,3.5);scene.add(dl);
+  scene.add(new THREE.AmbientLight(0xffffff,.3));
+}
+function resize(){
+  if(!renderer)return;
+  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('cvw'));
+// 바닥 그림자
+const shadowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));
+shadow.rotation.x=-Math.PI/2;shadow.position.y=FLOOR-.02;scene.add(shadow);
+
+const furVS=`uniform float uL;uniform float uLen;uniform vec3 uGrav;varying vec3 vN;varying vec3 vO;varying vec3 vV;
+void main(){vec3 n=normalize(normal);vec3 p=position+n*uLen*uL+uGrav*uL*uL;vN=normalize(normalMatrix*n);vO=position;vec4 mv=modelViewMatrix*vec4(p,1.0);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
+const furFS=`uniform float uL;uniform vec3 uC1;uniform vec3 uC2;uniform float uDens;varying vec3 vN;varying vec3 vO;varying vec3 vV;
+float hs(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+void main(){vec3 q=vO*uDens;vec3 id=floor(q);vec3 f=fract(q)-.5;float r=hs(id);vec3 jt=vec3(hs(id+1.7),hs(id+4.3),hs(id+8.9))-.5;
+ if(uL>0.0){if(r<uL*.9)discard;if(length(f-jt*.5)>(1.0-uL)*.4+.05)discard;}
+ vec3 N=normalize(vN);vec3 V=normalize(vV);float nd=dot(N,normalize(vec3(-.4,.8,.6)))*.5+.5;
+ vec3 col=mix(uC1,uC2,uL)*(.5+.6*nd)*(.55+.45*uL)*(.85+.3*r);
+ col+=uC2*pow(1.0-max(dot(N,V),0.0),2.5)*.3;
+ gl_FragColor=vec4(col,1.0);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+
+const col=(h,s,l)=>new THREE.Color().setHSL(((h%360)+360)%360/360,s/100,l/100,THREE.SRGBColorSpace);
+function bodyPoint(B,dx,dy,dz,t,o){
+  const s=t*B.sp;
+  let r=1+B.amp*(Math.sin(dx*1.7+B.p1+s*.55)*Math.cos(dy*1.4+B.p2-s*.4)+.8*Math.sin(dz*2.1+B.p3+s*.5)*Math.cos(dx*1.2+B.p1))*.7;
+  r+=B.wr*Math.sin(dx*9+dy*7+s*2.2)*Math.sin(dz*8-dy*6+s*1.7);
+  r*=1+B.asym*dx;
+  let x=dx*r,y=dy*r,z=dz*r;
+  const top=Math.max(0,y);x*=1-.16*top;z*=1-.16*top;
+  if(y<0){const k=-y;x*=1+B.sag*.38*k;z*=1+B.sag*.38*k;y*=1-B.sag*.22*k}
+  o[0]=x*B.W;o[1]=y*B.H;o[2]=z*B.W;
+}
+const Z=new THREE.Vector3(0,0,1);
+const dirAt=(yaw,pitch)=>new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+let cur=null,look=[0,0];
+
+function disposeObj(o){o.traverse(c=>{if(c.geometry&&!c.userData.keep)c.geometry.dispose();if(c.material){(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>m.dispose())}})}
+function build(P){
+  if(cur){scene.remove(cur.root);disposeObj(cur.root);cur=null}
+  if(!renderer)return;
+  const root=new THREE.Group();scene.add(root);
+  const geo=new THREE.SphereGeometry(1,72,48);geo.rotateY(-Math.PI/2);
+  const pos=geo.attributes.position,nv=pos.count,dirs=new Float32Array(pos.array);
+  // 정점 색: 아래로 갈수록 밝게, 섞인 감정은 두 번째 색이 번짐
+  const cArr=new Float32Array(nv*3);const base=col(P.h1,P.s,P.l),top=col(P.h1,P.s+4,P.l-7),bot=col(P.h1,P.s-8,P.l+14),acc=col(P.h2,P.s,P.l+2),tmp=new THREE.Color();
+  for(let i=0;i<nv;i++){
+    const x=dirs[i*3],y=dirs[i*3+1],z=dirs[i*3+2];
+    tmp.copy(top).lerp(bot,clamp((1-y)/2,0,1));
+    const nz=.5+.5*Math.sin(x*2.3+P.body.p1)*Math.cos(y*1.9+P.body.p2)+.25*Math.sin(z*3+P.body.p3);
+    const w=clamp((nz-.55)*3,0,1)*P.T.mixed*.85;
+    tmp.lerp(acc,w);
+    cArr[i*3]=tmp.r;cArr[i*3+1]=tmp.g;cArr[i*3+2]=tmp.b;
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(cArr,3));
+  const fur=P.tex==='fur';
+  const bodyMat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:fur?1:P.rough,metalness:0,clearcoat:fur?0:1,clearcoatRoughness:.06,
+    sheen:1,sheenRoughness:.6,sheenColor:col(P.h1,40,80),emissive:col(P.h1,P.s,P.l-22),emissiveIntensity:fur?.1:.28,
+    transparent:P.opacity<.99,opacity:P.opacity});
+  const body=new THREE.Mesh(geo,bodyMat);root.add(body);
+  // 털 (프리미엄 질감)
+  const shells=[];
+  if(fur){
+    const U={uLen:{value:P.fur.len},uGrav:{value:new THREE.Vector3(0,P.fur.grav,0)},uC1:{value:col(P.h1,P.s,P.l-24)},uC2:{value:col(P.h1,P.s-6,P.l+14)},uDens:{value:P.fur.dens}};
+    const M=28;
+    for(let i=1;i<=M;i++){
+      const m=new THREE.ShaderMaterial({uniforms:{...U,uL:{value:i/M}},vertexShader:furVS,fragmentShader:furFS});
+      const s=new THREE.Mesh(geo,m);s.userData.keep=true;root.add(s);shells.push(s);
+    }
+  }
+  // 얼굴
+  const ink=col(P.h1,40,12),dark=new THREE.MeshPhysicalMaterial({color:ink,roughness:.25,clearcoat:1,clearcoatRoughness:.1});
+  const white=new THREE.MeshPhysicalMaterial({color:col(P.h1,30,96),roughness:.18,clearcoat:1,clearcoatRoughness:.05});
+  const hl=new THREE.MeshBasicMaterial({color:0xffffff});
+  const lidMat=new THREE.MeshPhysicalMaterial({color:base,roughness:fur?.8:P.rough,clearcoat:fur?0:1,clearcoatRoughness:.06,emissive:col(P.h1,P.s,P.l-22),emissiveIntensity:.25});
+  const browMat=new THREE.MeshPhysicalMaterial({color:col(P.h1,45,18),roughness:.4,clearcoat:.6});
+  const sphere=(r,mat,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,28,18),mat);m.scale.set(sx,sy,sz);return m};
+  const items=[]; // {obj,dir,lift,roll}
+  const lift=fur?P.fur.len*.7:.0;
+  const place=(obj,yaw,pitch,roll,l=0)=>{root.add(obj);items.push({obj,dir:dirAt(yaw,pitch),roll:new THREE.Quaternion().setFromAxisAngle(Z,roll),lift:l+lift})};
+  const pupils=[];
+  P.eyes.forEach(e=>{
+    const g=new THREE.Group(),rb=clamp(e.r/110*1.9,.14,.36);
+    if(e.type==='dot'){g.add(sphere(rb*.55,dark,1,1,.6));const h=sphere(rb*.12,hl);h.position.set(rb*.2,rb*.22,rb*.36);g.add(h)}
+    else if(e.type==='slit'){g.add(sphere(rb,dark,1.5,.28,.45))}
+    else if(e.type==='closed'){
+      const cu=new THREE.QuadraticBezierCurve3(new THREE.Vector3(-rb*1.05,.02,0),new THREE.Vector3(0,-rb*.95,0),new THREE.Vector3(rb*1.05,.02,0));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(cu,14,.028,6),dark));
+    }else{
+      g.add(sphere(rb,white,1,1,.6));
+      const pg=new THREE.Group(),pr=rb*(e.type==='ring'?.2:.4);
+      pg.add(sphere(pr,dark,1,1,.3));const h=sphere(pr*.28,hl);h.position.set(pr*.35,pr*.38,pr*.32);pg.add(h);
+      g.add(pg);pupils.push({pg,rb});
+      if(P.cover>.06){
+        const lid=new THREE.Mesh(new THREE.SphereGeometry(rb*1.06,28,14,0,Math.PI*2,0,P.cover*Math.PI),lidMat);
+        lid.scale.set(1,1,.62);lid.rotation.z=P.tilt*e.s;g.add(lid);
+      }
+      if(P.brow){
+        const L=rb*1.9,br=new THREE.Mesh(new THREE.CapsuleGeometry(.03+.025*P.anger,L,4,8),browMat);
+        br.rotation.z=Math.PI/2+P.tilt*e.s*1.5;br.position.set(0,rb*1.55,rb*.25);g.add(br);
+      }
+    }
+    const yaw=(P.fx-C2)/110*.9+(e.x-P.fx)/110*2.2,pitch=(210-P.fy)/110+(P.fy-e.y)/110*1.2;
+    place(g,yaw,pitch,e.rot*Math.PI/180*.6,rb*.1);
   });
-  let d=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
-  for(let i=0;i<N;i++){
-    const p0=p[(i-1+N)%N],p1=p[i],p2=p[(i+1)%N],p3=p[(i+2)%N];
-    d+=`C${(p1[0]+(p2[0]-p0[0])*f).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])*f).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])*f).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])*f).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  // 입
+  const M0=P.mouth;
+  if(M0.type!=='none'){
+    const g=new THREE.Group(),w=M0.w/110*1.3,h=Math.abs(M0.k)*.1+.02;let mesh;
+    if(M0.type==='dot'){mesh=sphere(.062,dark,1,1.3,.6)}
+    else{
+      const pts=[];for(let i=0;i<=14;i++){const u=i/14*2-1;let y=0;
+        if(M0.type==='arc')y=-M0.k*h*3*(1-u*u)*.5+M0.k*h*.0;
+        else if(M0.type==='line')y=-M0.k*h*(1-u*u)*.5;
+        else if(M0.type==='wave')y=Math.sin(u*Math.PI*2)*.035;
+        pts.push(new THREE.Vector3(u*w,y,0));}
+      mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.03,6),dark);
+    }
+    g.add(mesh);
+    place(g,(M0.x-C2)/110*1.2,(210-M0.y)/110*1.0,M0.rot*Math.PI/180,.02);
   }
-  return d+'Z';
+  // 입자 (설렘·기쁨)
+  const parts=[];
+  for(let i=0;i<P.partsN;i++){const m=sphere(1,new THREE.MeshBasicMaterial({color:col(P.h2,P.s,P.l+18)}));root.add(m);parts.push({m,a:Math.random()*6.28,e:Math.random()*2-.6,ph:Math.random(),sp:.2+Math.random()*.3})}
+  cur={root,geo,P,dirs,items,pupils,parts,shells,body,minY:-1};
 }
-function eyeSVG(e,ink,pale,line){
-  const{x,y,r,type,rot}=e;
-  switch(type){
-    case 'slit':return `<ellipse cx="${x}" cy="${y}" rx="${r*1.5}" ry="${r*.32}" transform="rotate(${rot} ${x} ${y})" fill="${ink}"/>`;
-    case 'ring':return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${ink}" stroke-width="3.5"/><circle cx="${x}" cy="${y}" r="${r*.25}" fill="${ink}"/>`;
-    case 'lens':return `<ellipse cx="${x}" cy="${y}" rx="${r*1.2}" ry="${r*.85}" transform="rotate(${rot} ${x} ${y})" fill="${pale}" stroke="${line}" stroke-width="3"/><circle cx="${x+r*.15}" cy="${y+r*.1}" r="${r*.38}" fill="${ink}"/>`;
-    case 'closed':return `<path d="M${x-r} ${y-2} Q${x} ${y+r*.9} ${x+r} ${y-2}" transform="rotate(${rot*.4} ${x} ${y})" fill="none" stroke="${line}" stroke-width="5" stroke-linecap="round"/>`;
-    default:return `<circle cx="${x}" cy="${y}" r="${r*.6}" fill="${ink}"/><circle cx="${x+r*.2}" cy="${y-r*.2}" r="${r*.16}" fill="#fff"/>`;
-  }
+const tmpV=[0,0,0],qd=new THREE.Quaternion();
+function update(t){
+  if(!cur)return;
+  const{root,geo,P,dirs,items,pupils,parts}=cur,B=P.body,m=P.m,sp=P.speed;
+  const pos=geo.attributes.position,arr=pos.array;let minY=1e9;
+  for(let i=0;i<pos.count;i++){bodyPoint(B,dirs[i*3],dirs[i*3+1],dirs[i*3+2],t,tmpV);arr[i*3]=tmpV[0];arr[i*3+1]=tmpV[1];arr[i*3+2]=tmpV[2];if(tmpV[1]<minY)minY=tmpV[1]}
+  pos.needsUpdate=true;geo.computeVertexNormals();
+  // 얼굴은 몸 표면을 따라감
+  const o=[0,0,0];
+  items.forEach(it=>{
+    bodyPoint(B,it.dir.x,it.dir.y,it.dir.z,t,o);
+    it.obj.position.set(o[0]+it.dir.x*it.lift,o[1]+it.dir.y*it.lift,o[2]+it.dir.z*it.lift);
+    qd.setFromUnitVectors(Z,it.dir);it.obj.quaternion.copy(qd).multiply(it.roll);
+  });
+  pupils.forEach(p=>{const ox=look[0]*p.rb*.3,oy=-look[1]*p.rb*.3;p.pg.position.set(ox,oy,.6*p.rb*Math.sqrt(Math.max(0,1-(ox*ox+oy*oy)/(p.rb*p.rb)))-.02*p.rb)});
+  // 움직임
+  let tx=0,ty=0,rz=0,ry=0,sx=1,sy=1;
+  if(m.tremble){tx+=(Math.random()-.5)*.035*m.tremble;ty+=(Math.random()-.5)*.03*m.tremble}
+  tx+=.07*m.sway*Math.sin(t*sp);rz+=.07*m.sway*Math.sin(t*.8*sp+1);
+  const sk=(1+Math.sin(t*.6*sp))/2;ty-=.08*m.sink*sk;sy*=1-.07*m.sink*sk;sx*=1+.05*m.sink*sk;
+  ry+=m.spin*(.3*Math.sin(t*.5*sp)+.15*Math.sin(t*1.3*sp+2)+.1*Math.sin(t*2.1*sp+4));
+  const pu=Math.sin(t*3*sp);sx*=1+.06*m.pulse*pu;sy*=1+.06*m.pulse*pu;
+  const s=P.size;
+  root.scale.set(sx*s,sy*s,sx*s);
+  root.rotation.set(look[1]*.14,look[0]*.3+ry,rz);
+  root.position.set(tx,FLOOR-minY*sy*s+ty,0);
+  const lift=ty+(root.position.y-(FLOOR-minY*sy*s));
+  shadow.scale.setScalar((1+.12*P.body.W)*s*(1-clamp(ty*.4,0,.3)));
+  shadow.material.opacity=.9;
+  parts.forEach(p=>{const ph=(t*p.sp+p.ph)%1,rad=1.15+ph*.8,a=p.a;p.m.position.set(Math.cos(a)*rad*.9,p.e*.4+ph*.6,Math.sin(a)*rad*.5+.2);p.m.scale.setScalar(.045*(1-ph))});
+  const op=1-m.fade*.6*(1-(1+Math.sin(t*.9*sp))/2);
+  cv.style.opacity=op.toFixed(2);
 }
-function mouthSVG(m,ink){
-  const{x,y,w,k,rot,type}=m,tr=`transform="rotate(${rot} ${x} ${y})"`,st=`fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round"`;
-  switch(type){
-    case 'none':return '';
-    case 'dot':return `<circle cx="${x}" cy="${y}" r="${w*.16+2}" fill="${ink}" ${tr}/>`;
-    case 'slash':return `<line x1="${x-w*.5}" y1="${y}" x2="${x+w*.5}" y2="${y}" ${st} ${tr}/>`;
-    case 'wave':return `<path d="M${x-w} ${y} q${w/2} -12 ${w} 0 t${w} 0" ${st} ${tr}/>`;
-    case 'line':return `<path d="M${x-w*.6} ${y} Q${x} ${y+k*14} ${x+w*.6} ${y}" ${st} ${tr}/>`;
-    default:return `<path d="M${x-w} ${y} Q${x} ${y+k*38} ${x+w} ${y}" ${st} ${tr}/>`;
-  }
+function loop(ms){
+  if(renderer&&cur&&(S.step>=1)){update(ms/1000);renderer.render(scene,camera)}
+  requestAnimationFrame(loop);
 }
-let look=[0,0];
-function mount(svg,P,u){
-  const c=(h,s,l)=>`hsl(${h.toFixed(0)} ${s.toFixed(0)}% ${l.toFixed(0)}%)`;
-  const ink=c(P.h1,40,13),pale=c(P.h1,35,94),line=c(P.h1,45,22);
-  const defs=P.layers.map((L,i)=>`<radialGradient id="g${u}${i}" cx="${38+(P.sd.lay>>i)%22}%" cy="70%" r="80%"><stop offset="0" stop-color="${c(L.hue,P.s,P.l+22)}"/><stop offset=".55" stop-color="${c(L.hue,P.s,P.l)}"/><stop offset="1" stop-color="${c(i===1?P.h1:P.h2,P.s+6,P.l-22)}"/></radialGradient>`).join('')
-   +`<filter id="a${u}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter><filter id="b${u}"><feGaussianBlur stdDeviation="${(.6+P.tr*2.2).toFixed(1)}"/></filter>`
-   +`<linearGradient id="h${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
-  const lp=(L,i)=>`<path class="L" data-i="${i}" fill="url(#g${u}${i})" fill-opacity="${L.op}" fill-rule="evenodd" stroke="${c(L.hue,P.s,P.l-24)}" stroke-opacity=".3" stroke-width="2.5" ${i?`filter="url(#b${u})"`:''}/>`;
-  const back=P.layers.map((L,i)=>[L,i]).filter(([L,i])=>i&&!L.front).map(([L,i])=>lp(L,i)).join('');
-  const front=P.layers.map((L,i)=>[L,i]).filter(([L])=>L.front).map(([L,i])=>lp(L,i)).join('');
-  const gl=P.gloss;
-  svg.innerHTML=`<defs>${defs}</defs>
-   <ellipse cx="${C}" cy="374" rx="${R*.7}" ry="9" fill="${c(P.h1,50,30)}" opacity=".25"/>
-   <g class="mv">
-    <path class="aura" fill="${c(P.h1,P.s,P.l)}" opacity=".32" filter="url(#a${u})"/>
-    ${back}${lp(P.layers[0],0)}${front}
-    <ellipse cx="${150+gl[0]}" cy="${128+gl[1]}" rx="44" ry="21" transform="rotate(-30 ${150+gl[0]} ${128+gl[1]})" fill="url(#h${u})" opacity="${gl[2]+.25}"/>
-    <g transform="rotate(${P.tilt} ${P.fx} ${P.fy})"><g class="eyes">${P.eyes.map(e=>eyeSVG(e,ink,pale,line)).join('')}</g>${mouthSVG(P.mouth,ink)}</g>
-    <g class="pts">${P.parts.map(()=>`<circle r="3" fill="${c(P.h2,P.s,P.l+18)}" opacity="0"/>`).join('')}</g>
-   </g>`;
-  const mv=svg.querySelector('.mv'),aura=svg.querySelector('.aura'),Ls=[...svg.querySelectorAll('.L')],eg=svg.querySelector('.eyes'),pts=[...svg.querySelectorAll('.pts circle')];
-  const f=(1/6)*(1-.55*(1-P.soft)),wob=.015+.03*P.T.a;
-  return t=>{
-    const s=t/1000,sp=P.speed,m=P.m;
-    let tx=0,ty=0,rot=0,sx=1,sy=1;
-    if(m.tremble){tx+=(Math.random()-.5)*3.6*m.tremble;ty+=(Math.random()-.5)*3.6*m.tremble}
-    tx+=6*m.sway*Math.sin(s*sp);rot+=4*m.sway*Math.sin(s*.8*sp+1);
-    const sk=(1+Math.sin(s*.6*sp))/2;ty+=14*m.sink*sk;sy*=1-.06*m.sink*sk;sx*=1+.04*m.sink*sk;
-    rot+=m.spin*(26*Math.sin(s*.5*sp)+12*Math.sin(s*1.3*sp+2)+8*Math.sin(s*2.1*sp+4));
-    const pu=Math.sin(s*3*sp);sx*=1+.07*m.pulse*pu;sy*=1+.07*m.pulse*pu;
-    const op=1-m.fade*.6*(1-(1+Math.sin(s*.9*sp))/2);
-    mv.setAttribute('transform',`translate(${tx.toFixed(2)} ${ty.toFixed(2)}) translate(${C} ${C+10}) rotate(${rot.toFixed(2)}) scale(${(sx*P.size).toFixed(3)} ${(sy*P.size).toFixed(3)}) translate(${-C} ${-C-10})`);
-    mv.setAttribute('opacity',op.toFixed(2));
-    P.layers.forEach((L,i)=>{
-      const rr=L.radii.map((r,k)=>r*(1+wob*Math.sin(s*sp*1.2*(1+k%3*.3)+k*1.7)));
-      let d=pathD(rr,L.sc,L.dx,L.dy,L.rot,f);
-      if(i===0){aura.setAttribute('d',pathD(rr,1.1,0,0,0,f));
-        if(P.hollow>0)d+=pathD(P.inner,.26+.22*P.hollow,P.innerOff[0],P.innerOff[1],0,1/6)}
-      Ls[Ls.findIndex(e=>+e.dataset.i===i)].setAttribute('d',d);
-    });
-    eg.setAttribute('transform',`translate(${(look[0]*3).toFixed(1)} ${(look[1]*2.5).toFixed(1)})`);
-    pts.forEach((p,i)=>{const q=P.parts[i],ph=(s*q.sp+q.ph)%1,rad=R*1.0+ph*70;
-      p.setAttribute('cx',C+Math.cos(q.a)*rad);p.setAttribute('cy',C+10+Math.sin(q.a)*rad);p.setAttribute('r',1.5+(1-ph)*3.5);p.setAttribute('opacity',((1-ph)*.9).toFixed(2))});
-  };
-}
-const insts={};
-function show(key,svg,P){insts[key]=mount(svg,P,key);document.documentElement.style.setProperty('--h',P.h1.toFixed(0));document.documentElement.style.setProperty('--h2',P.h2.toFixed(0))}
-function loop(t){Object.values(insts).forEach(f=>f(t));requestAnimationFrame(loop)}
-addEventListener('pointermove',e=>{const r=$('svg').getBoundingClientRect();look=[clamp((e.clientX-(r.left+r.width/2))/(r.width/2),-1,1),clamp((e.clientY-(r.top+r.height/2))/(r.height/2),-1,1)]});
+addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();look=[clamp((e.clientX-(r.left+r.width/2))/(r.width/2),-1,1),clamp((e.clientY-(r.top+r.height/2))/(r.height/2),-1,1)]});
 
-/* ============ 4. 흐름 ============ */
-const KW=['슬픔','편안함','그리움','불안','아름다움','낯섦','설렘','혼란','공허함','불편함'];
+/* ============ 4. 흐름 (이전과 동일) ============ */
+const KW=['슬픔','편안함','그리움','불안','아름다움','낯섦','설렘','혼란','공허함','불편함','분노','기쁨'];
 const S={step:0,kws:new Set(),A:null,T:null,sd:null,ov:{hue:0,amp:1,tex:null,size:1,motion:null},P:null,tool:null,rec:-1};
+const newOv=()=>({hue:0,amp:1,tex:null,size:1,motion:null});
 function newSeeds(){return{pal:r32(),shape:r32(),face:r32(),lay:r32()}}
-function rebuild(){S.P=design(S.A,S.T,S.sd,S.ov);show('main',$('svg'),S.P)}
+function rebuild(){S.P=design(S.A,S.T,S.sd,S.ov);build(S.P);document.documentElement.style.setProperty('--h',S.P.h1.toFixed(0));document.documentElement.style.setProperty('--h2',S.P.h2.toFixed(0))}
 
 function ui(){
   const s=S.step;
@@ -329,27 +425,25 @@ function ui(){
     $('read').innerHTML=S.A.unknown?'<span>말로 옮기기 어려운 감정</span>':S.T.keys.slice(0,3).map(k=>`<span>${k}</span>`).join('');
     tools();
   }
+  resize();
 }
 function check(){$('next').disabled=!($('tx').value.trim()||S.kws.size)}
 $('kw').innerHTML=KW.map(k=>`<button class="chip" data-k="${k}">${k}</button>`).join('');
 $('kw').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.kws.has(k)?S.kws.delete(k):S.kws.add(k);e.target.classList.toggle('on');check()};
 $('tx').oninput=check;
 
+function replayGen(ms){const st=$('stage');st.classList.remove('gen');void st.offsetWidth;st.classList.add('gen');setTimeout(()=>st.classList.remove('gen'),ms)}
 function generate(){
-  S.A=analyze($('tx').value.trim(),[...S.kws]);S.T=traits(S.A);S.sd=newSeeds();
-  S.ov={hue:0,amp:1,tex:null,size:1,motion:null};S.tool=null;
-  S.step=1;ui();rebuild();
-  const st=$('stage');st.classList.remove('gen');void st.offsetWidth;st.classList.add('gen');
+  S.A=analyze($('tx').value.trim(),[...S.kws]);S.T=traits(S.A);S.sd=newSeeds();S.ov=newOv();S.tool=null;
+  S.step=1;ui();rebuild();replayGen(2300);
   const ph=['감정의 결을 읽는 중','형태를 찾는 중','움직임을 입히는 중'];let i=0;$('sub').textContent=ph[0];
   const iv=setInterval(()=>{i++;if(i<ph.length)$('sub').textContent=ph[i]},750);
-  setTimeout(()=>{clearInterval(iv);st.classList.remove('gen');S.step=2;ui();show('main',$('svg'),S.P)},2300);
+  setTimeout(()=>{clearInterval(iv);S.step=2;ui()},2300);
 }
-function regen(){S.sd=newSeeds();S.ov={hue:0,amp:1,tex:null,size:1,motion:null};S.tool=null;rebuild();tools();
-  const st=$('stage');st.classList.remove('gen');void st.offsetWidth;st.classList.add('gen');setTimeout(()=>st.classList.remove('gen'),1200)}
+function regen(){S.sd=newSeeds();S.ov=newOv();S.tool=null;rebuild();tools();replayGen(1200)}
 
-/* 수정은 선택 사항 */
 const TOOLS=[['hue','색'],['amp','형태'],['face','표정'],['tex','질감'],['size','크기'],['motion','움직임']];
-const hueTrack='linear-gradient(90deg,'+[-90,-60,-30,0,30,60,90].map((d,i)=>`hsl(${(i*55)} 60% 70%)`).join(',')+')';
+const hueTrack='linear-gradient(90deg,'+[0,1,2,3,4,5,6].map(i=>`hsl(${i*55} 60% 70%)`).join(',')+')';
 const chipRow=(items,cur)=>items.map(([v,l])=>`<button class="chip sm ${cur===v?'on':''}" data-v="${v}">${l}</button>`).join('');
 function tools(){
   $('tools').innerHTML=TOOLS.map(([k,l])=>`<button class="chip sm ${S.tool===k?'on':''}" data-t="${k}">${l}</button>`).join('');
@@ -358,8 +452,8 @@ function tools(){
   if(S.tool==='hue')a.innerHTML=`<div class="sl"><input type="range" data-s="hue" min="-90" max="90" value="${o.hue}" style="--track:${hueTrack}"></div>`;
   if(S.tool==='amp')a.innerHTML=`<div class="sl" style="flex:1"><input type="range" data-s="amp" min="0.2" max="2" step="0.05" value="${o.amp}"></div><button class="chip sm" data-a="shape">다시 빚기</button>`;
   if(S.tool==='face')a.innerHTML=`<button class="chip sm" data-a="face">표정 다시</button>`;
-  if(S.tool==='tex')a.innerHTML=chipRow([[null,'자동'],['clear','선명'],['glass','반투명'],['void','비어있는']],o.tex);
-  if(S.tool==='size')a.innerHTML=`<div class="sl"><input type="range" data-s="size" min="0.6" max="1.4" step="0.05" value="${o.size}"></div>`;
+  if(S.tool==='tex')a.innerHTML=chipRow([[null,'자동'],['jelly','젤리'],['mochi','말랑'],['glass','반투명'],['fur','털 · 프리미엄']],o.tex);
+  if(S.tool==='size')a.innerHTML=`<div class="sl"><input type="range" data-s="size" min="0.6" max="1.3" step="0.05" value="${o.size}"></div>`;
   if(S.tool==='motion')a.innerHTML=chipRow([[null,'자동'],['tremble','떨림'],['sway','흔들림'],['sink','가라앉음'],['spin','회전'],['pulse','팽창'],['fade','흐려짐']],o.motion);
 }
 $('tools').onclick=e=>{const t=e.target.dataset.t;if(!t)return;S.tool=S.tool===t?null:t;tools()};
@@ -374,7 +468,6 @@ $('re').onclick=regen;
 $('back').onclick=()=>{S.step=0;ui()};
 $('next').onclick=()=>{if(S.step===0)generate();else if(S.step===2)finish()};
 
-/* 완성 · 저장 (이후 EMOTION MATCH에서 쓸 값 묶음) */
 function vector(P){
   const T=P.T,m=P.m;
   return{mood:+((T.v+1)/2).toFixed(2),energy:+T.a.toFixed(2),tension:+T.t.toFixed(2),hollow:+P.hollow.toFixed(2),distort:+T.d.toFixed(2),soft:+T.s.toFixed(2),
@@ -389,15 +482,17 @@ function save(name){
 }
 function finish(){
   S.rec=-1;save('');
-  show('done',$('svg2'),S.P);
+  $('dstage').appendChild($('cvw'));
   $('dtx').textContent=$('tx').value.trim()||S.T.keys.slice(0,3).join(' · ');
-  $('dnm').value='';$('done').classList.add('show');
+  $('dnm').value='';$('done').classList.add('show');resize();
 }
+function closeDone(){$('done').classList.remove('show');$('stage').appendChild($('cvw'));resize()}
 $('dnm').onchange=()=>save($('dnm').value);
-$('close').onclick=()=>{$('done').classList.remove('show');delete insts.done};
-$('again').onclick=()=>{$('done').classList.remove('show');delete insts.done;$('tx').value='';S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
+$('close').onclick=closeDone;
+$('again').onclick=()=>{closeDone();$('tx').value='';S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
 
 ui();requestAnimationFrame(loop);
+window.__S=S;
 </script>
 </body>
 </html>
