@@ -177,12 +177,12 @@ function traits(A){
 // 캐릭터 디자인은 만들지 않는다. assets/ 의 확정 이미지 6장 중 감정에 맞는 것을 고른다.
 // 새 캐릭터가 확정되면 이 표에 한 줄만 추가하면 된다.
 const CHARS=[
- {id:1,n:'솜뭉치',src:'assets/cut/char_01.png?v=1796750544',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
- {id:2,n:'젤리별',src:'assets/cut/char_02.png?v=1796750544',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
- {id:3,n:'이끼덩이',src:'assets/cut/char_03.png?v=1796750544',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
- {id:4,n:'비구름',src:'assets/cut/char_04.png?v=1796750544',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
- {id:5,n:'별불꽃',src:'assets/cut/char_05.png?v=1796750544',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
- {id:6,n:'똬리',src:'assets/cut/char_06.png?v=1796750544',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
+ {id:1,n:'솜뭉치',src:'assets/cut/char_01.png?v=1796751009',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
+ {id:2,n:'젤리별',src:'assets/cut/char_02.png?v=1796751009',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
+ {id:3,n:'이끼덩이',src:'assets/cut/char_03.png?v=1796751009',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
+ {id:4,n:'비구름',src:'assets/cut/char_04.png?v=1796751009',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
+ {id:5,n:'별불꽃',src:'assets/cut/char_05.png?v=1796751009',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
+ {id:6,n:'똬리',src:'assets/cut/char_06.png?v=1796751009',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
 ];
 function pickChar(A,sd){
   const rr=rng(sd.lay);
@@ -206,11 +206,9 @@ function design(A,T,sd,ov){
 /* ============ 3. 화면에 올리기 (크기·위치·회전·움직임·작은 효과만) ============ */
 const cv=$('cv'),fxl=$('fx');
 let cur=null;
-const IMG={};const loadImg=u=>IMG[u]||(IMG[u]=Object.assign(new Image(),{src:u}));
-const CUT={"1":{"w":423,"h":430,"eyes":[{"s":[207,226,34,37,0],"lid":null,"p":[226.1,217.1,14.4,18.9,156.3],"f":"eye_1_0.png","sx":203,"sy":194},{"s":[308,202,31,34,0],"lid":null,"p":[314.0,194.6,10.1,19.8,153.2],"f":"eye_1_1.png","sx":290,"sy":170}]},"2":{"w":435,"h":409,"eyes":[]},"3":{"w":426,"h":428,"eyes":[{"s":[213.7,188.3,23,28.7,103.2],"lid":null,"p":[199.9,188.2,11.6,12.2,5.0],"f":"eye_3_0.png","sx":182,"sy":171},{"s":[277.9,172,23.9,27.8,120.4],"lid":null,"p":[262.8,169.3,11.4,11.8,174.9],"f":"eye_3_1.png","sx":246,"sy":153}]},"4":{"w":442,"h":394,"eyes":[{"s":[252,172,38,27,0],"lid":146,"p":[273.0,154.2,11.2,15.5,77.9],"f":"eye_4_0.png","sx":253,"sy":134},{"s":[345,168,33,26,0],"lid":146,"p":[352.7,151.6,9.9,14.6,80.9],"f":"eye_4_1.png","sx":333,"sy":132}]},"5":{"w":444,"h":422,"eyes":[]},"6":{"w":447,"h":420,"eyes":[{"s":[173,123,34,25,0],"lid":100,"p":[148.9,109.2,10.9,13.3,4.7],"f":"eye_6_0.png","sx":130,"sy":91},{"s":[270,136,38,24,0],"lid":115,"p":[237.8,122.8,13.7,18.7,104.0],"f":"eye_6_1.png","sx":214,"sy":99}]}};
-const cx2=cv.getContext('2d');
+import {CUT,loadImg,srcOf,defaultOv,mount} from './charview.js?v=1796751009';
 function build(P){
-  const k=P.c.id,m=CUT[k];loadImg(P.c.src);(m.eyes||[]).forEach(e=>loadImg('assets/cut/'+e.f+'?v=1796750544'));
+  const k=P.c.id;loadImg(srcOf(k));
   const f=P.fx||P.fxAuto;
   if(!cur||cur.f!==f||cur.id!==P.idx){
     fxl.innerHTML='';
@@ -219,106 +217,6 @@ function build(P){
   }
   cur={P,f,id:P.idx};
 }
-// 시선: 마우스를 따라가고, 마우스가 없으면 혼자 두리번거린다
-const G={x:0,y:0,vx:0,vy:0,tx:0,ty:0,next:0},BL={v:0,t0:-9,next:2};
-// 색·질감을 입힌 몸 이미지(캐시). 눈동자는 따로 그려서 색이 바뀌어도 그대로 둔다.
-const PROC={key:'',cv:null,lid:[]};
-const nz=i=>{i=Math.imul(i^(i>>>15),2246822519);i=Math.imul(i^(i>>>13),3266489917);return((i^(i>>>16))>>>0)/4294967296};
-function blurData(src,w,h,div){const sm=document.createElement('canvas');sm.width=Math.max(2,w/div|0);sm.height=Math.max(2,h/div|0);
-  const g=sm.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,sm.width,sm.height);
-  const bg=document.createElement('canvas');bg.width=w;bg.height=h;const q=bg.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(sm,0,0,w,h);return q.getImageData(0,0,w,h).data}
-function getProc(P){
-  const o=P.ov,c=P.c,m=CUT[c.id],im=loadImg(c.src);
-  const key=[c.id,o.hue,o.sat,o.lit,o.tex,o.ta].join('|');
-  if(PROC.key===key&&PROC.cv)return PROC;
-  if(!im.complete||!im.naturalWidth)return null;
-  const w=m.w,h=m.h;
-  const cvs=document.createElement('canvas');cvs.width=w;cvs.height=h;
-  const g=cvs.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
-  const col=o.hue||o.sat!==1||o.lit!==1,tex=o.tex!=='none'&&o.ta>0;
-  if(col||tex){
-    const id=g.getImageData(0,0,w,h),d=id.data;
-    if(col){
-      for(let i=0;i<d.length;i+=4){
-        if(!d[i+3])continue;
-        const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),l=(mx+mn)/2,df=mx-mn;
-        let hh=0,ss=0;
-        if(df>1e-4){ss=l>.5?df/(2-mx-mn):df/(mx+mn);hh=mx===r?((gg-b)/df+(gg<b?6:0)):mx===gg?((b-r)/df+2):((r-gg)/df+4);hh*=60}
-        hh=(hh+o.hue+360)%360;ss=Math.min(1,ss*o.sat);const ll=Math.min(1,l*o.lit);
-        const q=ll<.5?ll*(1+ss):ll+ss-ll*ss,p=2*ll-q,f=t=>{t=(t+360)%360;return t<60?p+(q-p)*t/60:t<180?q:t<240?p+(q-p)*(240-t)/60:p};
-        if(ss<1e-4){d[i]=d[i+1]=d[i+2]=ll*255}else{d[i]=f(hh+120)*255;d[i+1]=f(hh)*255;d[i+2]=f(hh-120)*255}
-      }
-      g.putImageData(id,0,0);
-    }
-    if(tex){
-      const id2=g.getImageData(0,0,w,h),dd=id2.data,A=o.ta,T=o.tex;
-      const bl=blurData(cvs,w,h,T==='soft'?3:T==='glossy'?4:3);
-      for(let i=0;i<dd.length;i+=4){
-        if(dd[i+3]<8)continue;
-        for(let k=0;k<3;k++){
-          const v=dd[i+k],b=bl[i+k];let n=v;
-          if(T==='soft')n=v+(b-v)*.9*A;
-          else if(T==='fuzzy')n=v+((nz(i*3+k)-.5)*46+(nz(i)-.5)*30)*A;
-          else if(T==='glossy'){const bloom=Math.max(0,b-135)*.9;n=v+(b-v)*.3*A+bloom*A}
-          else if(T==='sharp')n=v+(v-b)*2.4*A;
-          dd[i+k]=n<0?0:n>255?255:n;
-        }
-      }
-      g.putImageData(id2,0,0);
-    }
-  }
-  // 눈꺼풀 색: 눈 위쪽 털/피부색을 그대로 가져온다
-  const full=g.getImageData(0,0,w,h).data;
-  const lid=(m.eyes||[]).map(e=>{const[ecx,ecy,erx,ery]=e.s;let r=0,gg=0,b=0,n=0;
-    const add=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=w||y>=h)return;const i=(y*w+x)*4;if(full[i+3]>200){r+=full[i];gg+=full[i+1];b+=full[i+2];n++}};
-    const y0=e.lid!=null?e.lid-8:ecy-ery-10;
-    for(let dx=-12;dx<=12;dx+=2)for(let dy=-4;dy<=4;dy+=2)add(ecx+dx,y0+dy);
-    if(n<30){r=gg=b=n=0;for(let k=0;k<24;k++){const a=k/24*Math.PI*2;if(e.lid!=null&&Math.sin(a)>-.2)continue;for(const rr of[1.6,1.9])add(ecx+Math.cos(a)*erx*rr,ecy+Math.sin(a)*ery*rr)}}
-    return n?`rgb(${r/n*.93|0},${gg/n*.93|0},${b/n*.93|0})`:'#b9b2b8'});
-  PROC.key=key;PROC.cv=cvs;PROC.lid=lid;return PROC;
-}
-function drawChar(t){
-  if(!cur)return;const P=cur.P,c=P.c,m=CUT[c.id],o=P.ov;
-  const pr=getProc(P);if(!pr)return;
-  const N=Math.round(Math.max(m.w,m.h)*1.1);
-  if(cv.width!==N){cv.width=N;cv.height=N}
-  const ox=Math.round((N-m.w)/2),oy=Math.round(N*.95-m.h);
-  cx2.clearRect(0,0,N,N);
-  const jl=o.jelly,off=y=>jl?Math.round(Math.sin(t*2.3+y*.03)*jl*8*(.25+.75*y/m.h)):0;
-  if(!jl)cx2.drawImage(pr.cv,ox,oy);
-  else for(let y=0;y<m.h;y+=4)cx2.drawImage(pr.cv,0,y,m.w,Math.min(4,m.h-y),ox+off(y),oy+y,m.w,Math.min(4,m.h-y));
-  // 깜빡임
-  if(t>BL.next){BL.t0=t;BL.next=t+2.5+Math.random()*3.5;if(Math.random()<.2)BL.next=t+.35}
-  const bp=(t-BL.t0)/.16;BL.v=bp>=0&&bp<=1?Math.sin(bp*Math.PI):0;
-  const lidF=Math.max(o.lid,BL.v);
-  (m.eyes||[]).forEach((e,ei)=>{
-    const sp=loadImg('assets/cut/'+e.f+'?v=1796750544');if(!sp.complete||!sp.naturalWidth)return;
-    const[ecx,ecy,erx,ery,erot]=e.s,[px,py,pa,pb,pang]=e.p,lid=e.lid!=null,po=o.pupil;
-    const rx=Math.max(2,(erx-pa*po)*.8),ry=lid?ery*.28:Math.max(2,(ery-pb*po)*.8);
-    let dx=G.x*rx,dy=G.y*ry;
-    const qx=(px+dx-ecx)/(erx*.8),qy=(py+dy-ecy)/(ery*.8),q=Math.hypot(qx,qy);
-    if(q>1){dx=ecx+qx/q*erx*.8-px;dy=ecy+qy/q*ery*.8-py}
-    cx2.save();cx2.translate(ox+off(ecy),oy);cx2.beginPath();
-    cx2.ellipse(ecx,ecy,erx,ery,erot*Math.PI/180,0,Math.PI*2);
-    cx2.moveTo(px+pa,py);cx2.ellipse(px,py,pa+1,pb+1,pang*Math.PI/180,0,Math.PI*2);cx2.clip();
-    if(lid){cx2.beginPath();cx2.rect(0,e.lid,m.w,m.h);cx2.clip()}
-    const sw=sp.naturalWidth*po,sh=sp.naturalHeight*po;
-    cx2.drawImage(sp,e.sx+sp.naturalWidth/2+dx-sw/2,e.sy+sp.naturalHeight/2+dy-sh/2,sw,sh);
-    if(lidF>.02){
-      const top=lid?e.lid:ecy-ery-1,bot=ecy+ery,cut=top+(bot-top)*Math.min(1,(lid?Math.max(BL.v,o.lid*.6):lidF)*(lid?1:1.02));
-      const SH=Math.round(cut-top+10),cc=Math.min(1,lidF*1.4)*7;
-      cx2.save();cx2.beginPath();
-      cx2.moveTo(ecx-erx-6,top-14);cx2.lineTo(ecx+erx+6,top-14);cx2.lineTo(ecx+erx+6,cut-2);
-      cx2.quadraticCurveTo(ecx,cut+cc,ecx-erx-6,cut-2);cx2.closePath();cx2.clip();
-      cx2.fillStyle=pr.lid[ei]||'#d8d0d6';cx2.fillRect(0,top-14,m.w,2*ery+30);
-      cx2.drawImage(pr.cv,0,SH);cx2.restore();
-      cx2.strokeStyle='rgba(50,35,60,.32)';cx2.lineWidth=1.8;cx2.shadowColor='rgba(50,35,60,.25)';cx2.shadowBlur=4;cx2.beginPath();
-      cx2.moveTo(ecx-erx,cut-1);cx2.quadraticCurveTo(ecx,cut+7*Math.min(1,lidF*1.4)+1,ecx+erx,cut-1);cx2.stroke();
-    }
-    cx2.restore();
-  });
-}
-
 // 캐릭터 주변 효과(몸과 따로 움직이는 입자). 좌표는 화면 크기에 대한 비율.
 const fxc=$('fxc'),fg=fxc.getContext('2d');
 function drawFx(t){
@@ -342,57 +240,11 @@ function drawFx(t){
   if(f==='heat'){fg.lineWidth=.55*U;fg.strokeStyle='#D85A30';for(let i=0;i<3;i++){const bx=(.38+i*.12)*W;fg.globalAlpha=.4+.6*Math.max(0,Math.sin(t*2*sp+i*1.3));fg.beginPath();for(let yy=.2;yy>=.04;yy-=.012){const x=bx+Math.sin(yy*30-t*4+i)*.8*U;yy===.2?fg.moveTo(x,yy*H):fg.lineTo(x,yy*H)}fg.stroke()}fg.globalAlpha=1}
 }
 function resize(){}
-// 살아 있는 반응: 용수철(spring)로 눌림·튀어오름·기울임이 자연스럽게 되돌아온다. (평면 이미지라서 이동·회전·눌림/늘어남만 표현한다)
-const I={pr:0,prv:0,hop:0,hv:0,rot:0,rv:0,near:0,nx:0,down:false,dx:0,sx0:0,t0:0,moved:0,ptr:null};
-const spr=(o,x,v,tg,k,c,dt)=>{o[v]+=(k*(tg-o[x])-c*o[v])*dt;o[x]+=o[v]*dt};
-function update(t,dt){
-  if(!cur)return;const P=cur.P,m=P.m,sp=P.speed;
-  dt=Math.min(dt||.016,.05);
-  const w=cv.clientWidth||300;
-  // 1) 기본 움직임: 호흡(몸이 천천히 부풀고 줄어듦), 부유, 아주 미세한 흔들림
-  const br=Math.sin(t*1.15*(.8+.3*P.T.a)),fl=Math.sin(t*.9*sp),sw=Math.sin(t*.55+1.3);
-  let tx=1.6*sw,ty=-w*.014*fl,rz=.8*sw,sx=1-.009*br,sy=1+.018*br;
-  // 2) 감정별 고유 움직임 (P.m 비율로 섞임)
-  if(m.tremble){tx+=(Math.random()-.5)*2.4*m.tremble*(.5+Math.abs(Math.sin(t*2.3)));ty+=(Math.random()-.5)*2.2*m.tremble}
-  tx+=5*m.sway*Math.sin(t*sp);rz+=3*m.sway*Math.sin(t*.8*sp+1);
-  const sk=(1+Math.sin(t*.6*sp))/2;ty+=w*.02*m.sink*sk;sy*=1-.03*m.sink*sk;sx*=1+.02*m.sink*sk;
-  rz+=m.spin*(4*Math.sin(t*.5*sp)+2*Math.sin(t*1.3*sp+2));
-  const pu=Math.sin(t*3*sp);sx*=1+.035*m.pulse*pu;sy*=1+.035*m.pulse*pu;
-  if(m.bounce){const hb=Math.abs(Math.sin(t*2.6*sp)),ld=Math.max(0,.18-hb)/.18;ty-=w*.07*m.bounce*hb;sy*=1-.06*m.bounce*ld;sx*=1+.05*m.bounce*ld}
-  if(m.tilt){const k=Math.sin(t*.7*sp);rz+=7*m.tilt*Math.max(-.2,Math.min(1,k*1.4));tx+=3*m.tilt*k}
-  // 형태 조절: 납작↔길쭉, 기울임
-  sx*=1+.22*P.ov.sq;sy*=1-.22*P.ov.sq;
-  // 3) 사용자 반응
-  spr(I,'pr','prv',I.down?1:0,260,15,dt);               // 누르면 눌렸다가 복원 (살짝 출렁)
-  spr(I,'hop','hv',0,150,10,dt);                          // 클릭하면 놀라서 튀어오름
-  spr(I,'rot','rv',I.down&&I.moved>6?I.dx/(w*.5)*22:0,90,9,dt); // 드래그로 몸을 기울임
-  let tn=0,nx=0;
-  if(I.ptr){const r=cv.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,d=Math.hypot(I.ptr[0]-cx,I.ptr[1]-cy)/r.width;nx=clamp((I.ptr[0]-cx)/r.width,-1,1);tn=clamp(1-(d-.4)/.7,0,1)}
-  I.near+=(tn-I.near)*Math.min(1,dt*5);I.nx+=(nx-I.nx)*Math.min(1,dt*5);
-  sy*=1-.1*I.pr+.04*Math.max(0,-I.hv)/380;sx*=1+.07*I.pr;
-  ty+=I.hop;
-  rz+=I.rot+I.nx*5*I.near;tx+=I.nx*5*I.near;
-  // 시선 목표: 마우스 > 방금 만진 곳 > 혼자 두리번
-  const R=cv.getBoundingClientRect(),ccx=R.left+R.width/2,ccy=R.top+R.height*.42;
-  if(I.ptr){G.tx=clamp((I.ptr[0]-ccx)/(R.width*.45),-1,1);G.ty=clamp((I.ptr[1]-ccy)/(R.height*.45),-1,1)}
-  else if(I.look&&t-I.look[2]<1.4){G.tx=clamp((I.look[0]-ccx)/(R.width*.45),-1,1);G.ty=clamp((I.look[1]-ccy)/(R.height*.45),-1,1)}
-  else if(t>G.next){const a=.5+P.T.a;G.next=t+(1.2+Math.random()*2.6)/a;const calm=Math.random()<.3;G.tx=calm?0:(Math.random()*2-1)*.9;G.ty=calm?0:(Math.random()*2-1)*.6+(P.T.v<0?.25:0)}
-  const gz=P.ov.gaze;if(gz==='front'){G.tx=0;G.ty=0}else if(gz==='down'){G.tx=0;G.ty=.9}else if(gz==='up'){G.tx=0;G.ty=-.9}else if(gz==='side'){G.tx=Math.sin(t*.3)>0?1:-1;G.ty=.1}
-  spr(G,'x','vx',G.tx,90,12,dt);spr(G,'y','vy',G.ty,90,12,dt);
-  drawChar(t);drawFx(t);
-  const s=P.size*(1+.03*I.near);
-  cv.style.transform=`translate(${tx+P.x}px,${ty}px) rotate(${rz+P.rot}deg) skewX(${P.ov.skew}deg) scale(${sx*s},${sy*s})`;
-  cv.style.opacity=(1-m.fade*.5*(1-(1+Math.sin(t*.9*sp))/2)).toFixed(2);
-}
-// 마우스/터치 입력
-cv.style.transformOrigin='50% 88%';cv.style.touchAction='none';cv.style.cursor='pointer';
-addEventListener('pointermove',e=>{I.ptr=e.pointerType==='mouse'?[e.clientX,e.clientY]:null;if(I.down){I.dx=e.clientX-I.sx0;I.moved=Math.max(I.moved,Math.abs(I.dx))}});
-addEventListener('pointerleave',()=>{I.ptr=null});
-cv.addEventListener('pointerdown',e=>{I.look=[e.clientX,e.clientY,performance.now()/1000];I.down=true;I.sx0=e.clientX;I.dx=0;I.moved=0;I.t0=performance.now();try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-const up=()=>{if(!I.down)return;const tap=I.moved<6&&performance.now()-I.t0<400;I.down=false;if(tap){I.hv=-420;I.prv=-5}};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{I.down=false});
+// 살아 있는 움직임은 charview.js(View)가 담당한다. 여기서는 현재 설계값을 넘겨주기만 한다.
+const cvSpec=()=>{const P=cur&&cur.P;return P?{id:P.c.id,ov:P.ov,m:P.m,speed:P.speed,a:P.T.a,v:P.T.v}:{id:1,ov:defaultOv(),m:{tremble:0,sway:0,sink:0,spin:0,pulse:0,fade:0,bounce:0,tilt:0},speed:1,a:.5,v:0}};
+const view=mount(cv,cvSpec,{mode:'full'});view.paused=()=>!(cur&&S.step>=1);window.__v=view;
 let lastMs=0;
-function loop(ms){const dt=(ms-lastMs)/1000;lastMs=ms;if(cur&&S.step>=1)update(ms/1000,dt);requestAnimationFrame(loop)}
+function loop(ms){const dt=(ms-lastMs)/1000;lastMs=ms;if(cur&&S.step>=1)drawFx(ms/1000);requestAnimationFrame(loop)}
 
 /* ============ 4. 흐름 (이전과 동일) ============ */
 const KW=['슬픔','편안함','그리움','불안','아름다움','낯섦','설렘','혼란','공허함','불편함','분노','기쁨'];
@@ -493,6 +345,6 @@ window.__S=S;
 </script>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script type="module" src="match.js?v=1796750544"></script>
+<script type="module" src="match.js?v=1796751009"></script>
 </body>
 </html>

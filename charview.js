@@ -1,0 +1,225 @@
+// 캐릭터 표현 공통 모듈: EMOTION MAKER, MATCH 카드, DISCOVER 상세가 같은 코드로 같은 캐릭터를 그린다.
+export const V='1796751009';
+export const CUT={"1":{"w":423,"h":430,"eyes":[{"s":[207,226,34,37,0],"lid":null,"p":[226.1,217.1,14.4,18.9,156.3],"f":"eye_1_0.png","sx":203,"sy":194},{"s":[308,202,31,34,0],"lid":null,"p":[314.0,194.6,10.1,19.8,153.2],"f":"eye_1_1.png","sx":290,"sy":170}]},"2":{"w":435,"h":409,"eyes":[]},"3":{"w":426,"h":428,"eyes":[{"s":[213.7,188.3,23,28.7,103.2],"lid":null,"p":[199.9,188.2,11.6,12.2,5.0],"f":"eye_3_0.png","sx":182,"sy":171},{"s":[277.9,172,23.9,27.8,120.4],"lid":null,"p":[262.8,169.3,11.4,11.8,174.9],"f":"eye_3_1.png","sx":246,"sy":153}]},"4":{"w":442,"h":394,"eyes":[{"s":[252,172,38,27,0],"lid":146,"p":[273.0,154.2,11.2,15.5,77.9],"f":"eye_4_0.png","sx":253,"sy":134},{"s":[345,168,33,26,0],"lid":146,"p":[352.7,151.6,9.9,14.6,80.9],"f":"eye_4_1.png","sx":333,"sy":132}]},"5":{"w":444,"h":422,"eyes":[]},"6":{"w":447,"h":420,"eyes":[{"s":[173,123,34,25,0],"lid":100,"p":[148.9,109.2,10.9,13.3,4.7],"f":"eye_6_0.png","sx":130,"sy":91},{"s":[270,136,38,24,0],"lid":115,"p":[237.8,122.8,13.7,18.7,104.0],"f":"eye_6_1.png","sx":214,"sy":99}]}};
+const IM={};export const loadImg=u=>IM[u]||(IM[u]=Object.assign(new Image(),{src:u}));
+export const srcOf=id=>`assets/cut/char_0${id}.png?v=${V}`;
+const eyeSrc=f=>`assets/cut/${f}?v=${V}`;
+export const defaultOv=()=>({size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',tex:'none',ta:.6});
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const nz=i=>{i=Math.imul(i^(i>>>15),2246822519);i=Math.imul(i^(i>>>13),3266489917);return((i^(i>>>16))>>>0)/4294967296};
+// 감정 가중치 → 움직임 비율 (저장된 값이 없는 카드용)
+export function motionOf(w){const g=q=>w[q]||0,c=x=>clamp(x,0,1);
+  const m={tremble:c(g('불안')+g('불편함')*.4+g('분노')*.3),sway:c(g('편안함')+g('기쁨')*.3),sink:c(g('슬픔')+g('공허함')*.3),spin:c(g('혼란')+g('낯섦')*.3),pulse:c(g('설렘')+g('분노')*.5+g('기쁨')*.4),fade:c(g('그리움')+g('공허함')*.5),bounce:c(g('설렘')*.9+g('기쁨')*.9),tilt:c(g('낯섦')*.9+g('혼란')*.5)};
+  if(Math.max(...Object.values(m))<.25)m.sway=.3;return m}
+
+// ---------- 색·질감을 입힌 몸 이미지 (캐시) ----------
+const PC=new Map();
+function blurData(src,w,h,div){const sm=document.createElement('canvas');sm.width=Math.max(2,w/div|0);sm.height=Math.max(2,h/div|0);
+  const g=sm.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,sm.width,sm.height);
+  const bg=document.createElement('canvas');bg.width=w;bg.height=h;const q=bg.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(sm,0,0,w,h);return q.getImageData(0,0,w,h).data}
+export function getProc(id,o){
+  const key=[id,o.hue,o.sat,o.lit,o.tex,o.ta].join('|');
+  const hit=PC.get(key);if(hit){PC.delete(key);PC.set(key,hit);return hit}
+  const m=CUT[id],im=loadImg(srcOf(id));
+  if(!im.complete||!im.naturalWidth)return null;
+  const w=m.w,h=m.h,cvs=document.createElement('canvas');cvs.width=w;cvs.height=h;
+  const g=cvs.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+  const col=o.hue||o.sat!==1||o.lit!==1,tex=o.tex!=='none'&&o.ta>0;
+  if(col||tex){
+    const idt=g.getImageData(0,0,w,h),d=idt.data;
+    if(col){for(let i=0;i<d.length;i+=4){
+      if(!d[i+3])continue;
+      const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),l=(mx+mn)/2,df=mx-mn;
+      let hh=0,ss=0;
+      if(df>1e-4){ss=l>.5?df/(2-mx-mn):df/(mx+mn);hh=mx===r?((gg-b)/df+(gg<b?6:0)):mx===gg?((b-r)/df+2):((r-gg)/df+4);hh*=60}
+      hh=(hh+o.hue+360)%360;ss=Math.min(1,ss*o.sat);const ll=Math.min(1,l*o.lit);
+      const q=ll<.5?ll*(1+ss):ll+ss-ll*ss,p=2*ll-q,f=t=>{t=(t+360)%360;return t<60?p+(q-p)*t/60:t<180?q:t<240?p+(q-p)*(240-t)/60:p};
+      if(ss<1e-4){d[i]=d[i+1]=d[i+2]=ll*255}else{d[i]=f(hh+120)*255;d[i+1]=f(hh)*255;d[i+2]=f(hh-120)*255}
+    }g.putImageData(idt,0,0)}
+    if(tex){const id2=g.getImageData(0,0,w,h),dd=id2.data,A=o.ta,T=o.tex;
+      const bl=blurData(cvs,w,h,T==='soft'?3:T==='glossy'?4:3);
+      for(let i=0;i<dd.length;i+=4){if(dd[i+3]<8)continue;
+        for(let k=0;k<3;k++){const v=dd[i+k],b=bl[i+k];let n=v;
+          if(T==='soft')n=v+(b-v)*.9*A;
+          else if(T==='fuzzy')n=v+((nz(i*3+k)-.5)*46+(nz(i)-.5)*30)*A;
+          else if(T==='glossy'){const bloom=Math.max(0,b-135)*.9;n=v+(b-v)*.3*A+bloom*A}
+          else if(T==='sharp')n=v+(v-b)*2.4*A;
+          dd[i+k]=n<0?0:n>255?255:n}}
+      g.putImageData(id2,0,0)}
+  }
+  const full=g.getImageData(0,0,w,h).data;
+  const lid=(m.eyes||[]).map(e=>{const[ecx,ecy,erx,ery]=e.s;let r=0,gg=0,b=0,n=0;
+    const add=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=w||y>=h)return;const i=(y*w+x)*4;if(full[i+3]>200){r+=full[i];gg+=full[i+1];b+=full[i+2];n++}};
+    const y0=e.lid!=null?e.lid-8:ecy-ery-10;
+    for(let dx=-12;dx<=12;dx+=2)for(let dy=-4;dy<=4;dy+=2)add(ecx+dx,y0+dy);
+    if(n<30){r=gg=b=n=0;for(let k=0;k<24;k++){const a=k/24*Math.PI*2;if(e.lid!=null&&Math.sin(a)>-.2)continue;for(const rr of[1.6,1.9])add(ecx+Math.cos(a)*erx*rr,ecy+Math.sin(a)*ery*rr)}}
+    return n?`rgb(${r/n*.93|0},${gg/n*.93|0},${b/n*.93|0})`:'#b9b2b8'});
+  const out={cv:cvs,lid};PC.set(key,out);if(PC.size>48)PC.delete(PC.keys().next().value);return out;
+}
+
+// ---------- 캐릭터별 고유 움직임 ----------
+// tx,ty는 화면 너비 대비 비율, rz는 도(deg). jel은 표면이 일렁이는 방식.
+export function sig(id,t,k=1){
+  const o={tx:0,ty:0,rz:0,sx:1,sy:1,jel:null,glow:0,burst:-1};
+  if(id===1){ // 솜뭉치: 미세한 떨림 + 부드러운 흔들림
+    o.tx=(.0018*Math.sin(t*23)+.0012*Math.sin(t*37.1))*k+.006*Math.sin(t*.8);o.ty=.0014*Math.sin(t*29.3)*k;o.rz=.3*Math.sin(t*17)*k+1.3*Math.sin(t*.65+1);o.jel={a:.2*k,kind:'fur'}}
+  else if(id===2){ // 젤리별: 탄성 있는 팽창·수축 + 내부 빛
+    const e=Math.sin(t*2.1)+.3*Math.sin(t*4.2+1);o.sx=1+.04*e*k;o.sy=1-.04*e*k;o.glow=(.07+.1*(.5+.5*Math.sin(t*1.2)))*k}
+  else if(id===3){ // 이끼덩이: 불규칙한 표면
+    o.jel={a:.5*k,kind:'irr'}}
+  else if(id===4){ // 비구름: 느린 하강, 흐르는 표면
+    const p=(t%7)/7,ease=x=>x*x*(3-2*x),s=p<.7?ease(p/.7):1-ease((p-.7)/.3);
+    o.ty=.03*s*k;o.sy=1-.03*s*k;o.sx=1+.015*s*k;o.tx=.004*Math.sin(t*.4);o.jel={a:.55*k,kind:'flow'}}
+  else if(id===5){ // 별불꽃: 순간적 팽창 + 입자
+    const q=t%3.6,s=q<.12?q/.12:Math.exp(-(q-.12)*6);
+    o.sx=o.sy=1+.14*s*k;o.rz=2.2*Math.sin(q*40)*Math.exp(-q*8)*k;o.burst=q<.9?q:-1}
+  else if(id===6){ // 똬리: 몸을 말고 풀며 탄력 있게 복원
+    const q=t%5.5,ease=x=>x*x*(3-2*x);let r=0;
+    if(q<1.4)r=-1*ease(q/1.4);else if(q<1.8)r=-1;else{const u=q-1.8;r=u<3.6?-Math.exp(-3.2*u)*Math.cos(7*u):0}
+    o.rz=9*r*k;o.sx=1-.05*(-r)*k;o.sy=1+.04*(-r)*k;o.tx=-.012*(-r)*k}
+  return o;
+}
+
+// ---------- 캔버스에 그리기 ----------
+export function drawChar(cv,id,ov,t,st){
+  const m=CUT[id],pr=getProc(id,ov);if(!pr)return false;
+  const N=Math.round(Math.max(m.w,m.h)*(id===5?1.35:1.1));
+  if(cv.width!==N){cv.width=N;cv.height=N}
+  const g=cv.getContext('2d'),ox=Math.round((N-m.w)/2),oy=Math.round(N*.95-m.h),S=st.sig||{};
+  g.clearRect(0,0,N,N);
+  const jl=ov.jelly,jk=S.jel,
+    off=y=>{const q=y/m.h;let v=jl?Math.sin(t*2.3+y*.03)*jl*8*(.25+.75*q):0;
+      if(jk){const a=jk.a;if(jk.kind==='fur')v+=Math.sin(t*7+y*.12)*a*1.4;else if(jk.kind==='irr')v+=(Math.sin(t*1.1+y*.045)+.6*Math.sin(t*1.9+y*.09+1.3))*a*3*(.3+.7*q);else if(jk.kind==='flow')v+=Math.sin(y*.035-t*.9)*a*4*(.2+.8*q)}
+      return Math.round(v)};
+  if(!jl&&!jk)g.drawImage(pr.cv,ox,oy);
+  else for(let y=0;y<m.h;y+=4){const hh=Math.min(4,m.h-y);g.drawImage(pr.cv,0,y,m.w,hh,ox+off(y),oy+y,m.w,hh)}
+  if(S.glow){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=S.glow;g.drawImage(pr.cv,ox,oy);g.restore()}
+  const lidF=Math.max(ov.lid,st.blink||0),G=st.gaze||{x:0,y:0};
+  (m.eyes||[]).forEach((e,ei)=>{
+    const sp=loadImg(eyeSrc(e.f));if(!sp.complete||!sp.naturalWidth)return;
+    const[ecx,ecy,erx,ery,erot]=e.s,[px,py,pa,pb,pang]=e.p,lid=e.lid!=null,po=ov.pupil;
+    const rx=Math.max(2,(erx-pa*po)*.8),ry=lid?ery*.28:Math.max(2,(ery-pb*po)*.8);
+    let dx=G.x*rx,dy=G.y*ry;
+    const qx=(px+dx-ecx)/(erx*.8),qy=(py+dy-ecy)/(ery*.8),q=Math.hypot(qx,qy);
+    if(q>1){dx=ecx+qx/q*erx*.8-px;dy=ecy+qy/q*ery*.8-py}
+    g.save();g.translate(ox+off(ecy),oy);g.beginPath();
+    g.ellipse(ecx,ecy,erx,ery,erot*Math.PI/180,0,Math.PI*2);
+    g.moveTo(px+pa,py);g.ellipse(px,py,pa+1,pb+1,pang*Math.PI/180,0,Math.PI*2);g.clip();
+    if(lid){g.beginPath();g.rect(0,e.lid,m.w,m.h);g.clip()}
+    const sw=sp.naturalWidth*po,sh=sp.naturalHeight*po;
+    g.drawImage(sp,e.sx+sp.naturalWidth/2+dx-sw/2,e.sy+sp.naturalHeight/2+dy-sh/2,sw,sh);
+    if(lidF>.02){
+      const top=lid?e.lid:ecy-ery-1,bot=ecy+ery,cut=top+(bot-top)*Math.min(1,(lid?Math.max(st.blink||0,ov.lid*.6):lidF)*(lid?1:1.02));
+      const SH=Math.round(cut-top+10),cc=Math.min(1,lidF*1.4)*7;
+      g.save();g.beginPath();g.moveTo(ecx-erx-6,top-14);g.lineTo(ecx+erx+6,top-14);g.lineTo(ecx+erx+6,cut-2);
+      g.quadraticCurveTo(ecx,cut+cc,ecx-erx-6,cut-2);g.closePath();g.clip();
+      g.fillStyle=pr.lid[ei]||'#d8d0d6';g.fillRect(0,top-14,m.w,2*ery+30);g.drawImage(pr.cv,0,SH);g.restore();
+      g.strokeStyle='rgba(50,35,60,.32)';g.lineWidth=1.8;g.shadowColor='rgba(50,35,60,.25)';g.shadowBlur=4;g.beginPath();
+      g.moveTo(ecx-erx,cut-1);g.quadraticCurveTo(ecx,cut+cc+1,ecx+erx,cut-1);g.stroke();
+    }
+    g.restore();
+  });
+  if(S.burst>=0){const a=S.burst/.9;g.save();g.translate(N/2,oy+m.h*.5);
+    for(let i=0;i<14;i++){const an=i/14*Math.PI*2+nz(i)*.4,r=(.22+.2*nz(i+9))*N+a*N*.2*(.6+nz(i+3)*.8);
+      g.globalAlpha=Math.max(0,1-a)*.9;g.fillStyle=`hsl(${38+nz(i+5)*20},100%,${62+nz(i+7)*12}%)`;
+      g.beginPath();g.arc(Math.cos(an)*r,Math.sin(an)*r*.85,(1.6+nz(i+1)*1.8)*(1-a*.5)*N/200,0,7);g.fill()}g.restore()}
+  return true;
+}
+
+// ---------- 살아 있는 움직임(View) ----------
+const spr=(o,x,v,tg,k,c,dt)=>{o[v]+=(k*(tg-o[x])-c*o[v])*dt;o[x]+=o[v]*dt};
+let PTR=null;
+if(typeof addEventListener==='function'){
+  addEventListener('pointermove',e=>{PTR=e.pointerType==='mouse'?[e.clientX,e.clientY]:null});
+  addEventListener('pointerleave',()=>{PTR=null});
+}
+export class View{
+  // spec(): {id, ov, m, speed, a, v} — 매 프레임 최신 설정을 읽는다
+  constructor(cv,spec,opt={}){
+    this.cv=cv;this.spec=typeof spec==='function'?spec:()=>spec;this.mode=opt.mode||'full';this.interactive=opt.interactive!==false;
+    this.I={pr:0,prv:0,hop:0,hv:0,rot:0,rv:0,near:0,nx:0,down:false,dx:0,sx0:0,t0:0,moved:0,look:null};
+    this.G={x:0,y:0,vx:0,vy:0,tx:0,ty:0,next:0};this.BL={t0:-9,next:2+Math.random()*2,v:0};
+    this.until=this.mode==='full'?Infinity:0;this.needs=true;this.last=0;
+    cv.style.transformOrigin='50% 88%';
+    if(!this.interactive&&this.mode==='lite'){
+      cv.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')this.until=Infinity});
+      cv.addEventListener('pointerleave',()=>{this.until=performance.now()+1600});
+      cv.addEventListener('pointerdown',()=>this.wake(2200));
+    }
+    if(this.interactive){cv.style.touchAction='none';cv.style.cursor='pointer';
+      cv.addEventListener('pointerdown',this._dn=e=>{const I=this.I;I.look=[e.clientX,e.clientY,performance.now()/1000];I.down=true;I.sx0=e.clientX;I.dx=0;I.moved=0;I.t0=performance.now();this.wake(2800);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+      cv.addEventListener('pointermove',this._mv=e=>{const I=this.I;if(I.down){I.dx=e.clientX-I.sx0;I.moved=Math.max(I.moved,Math.abs(I.dx))}});
+      const up=this._up=()=>{const I=this.I;if(!I.down)return;const tap=I.moved<6&&performance.now()-I.t0<400;I.down=false;if(tap){I.hv=-420;I.prv=-5}this.wake(2200)};
+      cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+      if(this.mode==='lite'){cv.addEventListener('pointerenter',this._en=e=>{if(e.pointerType==='mouse')this.until=Infinity});cv.addEventListener('pointerleave',this._lv=()=>{this.until=performance.now()+1600})}
+    }
+  }
+  wake(ms){this.until=Math.max(this.until===Infinity?0:this.until,performance.now()+ms)}
+  get active(){return this.cv.isConnected&&(this.needs||performance.now()<this.until)}
+  tick(tt,dt){
+    const S=this.spec(),cv=this.cv,I=this.I,G=this.G,BL=this.BL,ov=S.ov,m=S.m,sp=S.speed||1;
+    dt=clamp(dt||.016,.001,.05);const w=cv.clientWidth||200;
+    const t=this.needs&&this.frozen!=null?this.frozen:tt;
+    const a=S.a??.5;
+    const br=Math.sin(t*1.15*(.8+.3*a)),fl=Math.sin(t*.9*sp),sw=Math.sin(t*.55+1.3);
+    let tx=1.6*sw,ty=-w*.014*fl,rz=.8*sw,sx=1-.009*br,sy=1+.018*br;
+    if(m.tremble){tx+=(Math.random()-.5)*2.4*m.tremble*(.5+Math.abs(Math.sin(t*2.3)));ty+=(Math.random()-.5)*2.2*m.tremble}
+    tx+=5*m.sway*Math.sin(t*sp);rz+=3*m.sway*Math.sin(t*.8*sp+1);
+    const sk=(1+Math.sin(t*.6*sp))/2;ty+=w*.02*m.sink*sk;sy*=1-.03*m.sink*sk;sx*=1+.02*m.sink*sk;
+    rz+=m.spin*(4*Math.sin(t*.5*sp)+2*Math.sin(t*1.3*sp+2));
+    const pu=Math.sin(t*3*sp);sx*=1+.035*m.pulse*pu;sy*=1+.035*m.pulse*pu;
+    if(m.bounce){const hb=Math.abs(Math.sin(t*2.6*sp)),ld=Math.max(0,.18-hb)/.18;ty-=w*.07*m.bounce*hb;sy*=1-.06*m.bounce*ld;sx*=1+.05*m.bounce*ld}
+    if(m.tilt){const k=Math.sin(t*.7*sp);rz+=7*m.tilt*Math.max(-.2,Math.min(1,k*1.4));tx+=3*m.tilt*k}
+    // 캐릭터 고유 움직임 (직접 고른 움직임 프리셋이 있으면 절반으로 줄여 겹치지 않게)
+    const SG=sig(S.id,t,ov.motion?.55:1);
+    tx+=SG.tx*w;ty+=SG.ty*w;rz+=SG.rz;sx*=SG.sx;sy*=SG.sy;
+    sx*=1+.22*ov.sq;sy*=1-.22*ov.sq;
+    if(this.interactive){
+      spr(I,'pr','prv',I.down?1:0,260,15,dt);spr(I,'hop','hv',0,150,10,dt);
+      spr(I,'rot','rv',I.down&&I.moved>6?I.dx/(w*.5)*22:0,90,9,dt);
+      let tn=0,nx=0;
+      if(PTR){const r=cv.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,d=Math.hypot(PTR[0]-cx,PTR[1]-cy)/r.width;nx=clamp((PTR[0]-cx)/r.width,-1,1);tn=this.mode==='lite'&&!(performance.now()<this.until)?0:clamp(1-(d-.4)/.7,0,1)}
+      I.near+=(tn-I.near)*Math.min(1,dt*5);I.nx+=(nx-I.nx)*Math.min(1,dt*5);
+      sy*=1-.1*I.pr+.04*Math.max(0,-I.hv)/380;sx*=1+.07*I.pr;ty+=I.hop;rz+=I.rot+I.nx*5*I.near;tx+=I.nx*5*I.near;
+    }
+    // 시선: 마우스 > 방금 만진 곳 > 두리번
+    const R=cv.getBoundingClientRect(),ccx=R.left+R.width/2,ccy=R.top+R.height*.42,rw=R.width||1,rh=R.height||1;
+    if(this.interactive&&PTR&&(this.mode==='full'||performance.now()<this.until)){G.tx=clamp((PTR[0]-ccx)/(rw*.45),-1,1);G.ty=clamp((PTR[1]-ccy)/(rh*.45),-1,1)}
+    else if(I.look&&performance.now()/1000-I.look[2]<1.4){G.tx=clamp((I.look[0]-ccx)/(rw*.45),-1,1);G.ty=clamp((I.look[1]-ccy)/(rh*.45),-1,1)}
+    else if(t>G.next){const aa=.5+a;G.next=t+(1.2+Math.random()*2.6)/aa;const calm=Math.random()<.3;G.tx=calm?0:(Math.random()*2-1)*.9;G.ty=calm?0:(Math.random()*2-1)*.6+((S.v??0)<0?.25:0)}
+    const gz=ov.gaze;if(gz==='front'){G.tx=0;G.ty=0}else if(gz==='down'){G.tx=0;G.ty=.9}else if(gz==='up'){G.tx=0;G.ty=-.9}else if(gz==='side'){G.tx=Math.sin(t*.3)>0?1:-1;G.ty=.1}
+    spr(G,'x','vx',G.tx,90,12,dt);spr(G,'y','vy',G.ty,90,12,dt);
+    if(t>BL.next){BL.t0=t;BL.next=t+2.5+Math.random()*3.5;if(Math.random()<.2)BL.next=t+.35}
+    const bp=(t-BL.t0)/.16;BL.v=bp>=0&&bp<=1?Math.sin(bp*Math.PI):0;
+    const ok=drawChar(cv,S.id,ov,t,{gaze:G,blink:BL.v,sig:SG});
+    if(ok)this.needs=false;
+    const s=ov.size*(1+.03*I.near);
+    cv.style.transform=`translate(${tx+ov.x}px,${ty}px) rotate(${rz+ov.rot}deg) skewX(${ov.skew}deg) scale(${sx*s},${sy*s})`;
+    cv.style.opacity=(1-m.fade*.5*(1-(1+Math.sin(t*.9*sp))/2)).toFixed(2);
+  }
+}
+
+// ---------- 화면 안의 여러 캐릭터를 한 번에 관리 ----------
+// 카드 목록은 평소엔 정지 화면 한 장만 그리고, 마우스를 올리거나 만진 카드만 잠깐 움직인다.
+const REG=new Set();let raf=0,lastMs=0;
+function loop(ms){
+  const dt=(ms-lastMs)/1000;lastMs=ms;let any=false;
+  for(const v of REG){
+    if(!v.cv.isConnected){REG.delete(v);continue}
+    if(v.paused&&v.paused())continue;
+    if(v.active){any=true;v.tick(ms/1000,dt)}
+  }
+  raf=REG.size?requestAnimationFrame(loop):0;
+}
+export function mount(cv,spec,opt){const v=new View(cv,spec,opt);REG.add(v);if(!raf){lastMs=performance.now();raf=requestAnimationFrame(loop)}return v}
+// <canvas data-cv data-id data-ov data-m data-mode> 를 찾아 붙인다
+export function mountAll(root){
+  root.querySelectorAll('canvas[data-cv]:not([data-on])').forEach(cv=>{cv.dataset.on='1';
+    let ov={},m=null;try{ov=JSON.parse(cv.dataset.ov||'{}')}catch(e){}try{m=JSON.parse(cv.dataset.m||'null')}catch(e){}
+    const id=+cv.dataset.id,spec={id,ov:Object.assign(defaultOv(),ov),m:Object.assign({tremble:0,sway:.3,sink:0,spin:0,pulse:0,fade:0,bounce:0,tilt:0},m||{}),speed:+cv.dataset.sp||1,a:+cv.dataset.en||.5,v:+cv.dataset.mv||0};
+    const view=mount(cv,spec,{mode:cv.dataset.mode||'lite',interactive:cv.dataset.mode==='full'||cv.dataset.tap==='1'});
+    // 목록 카드는 정지 화면에서는 호흡·부유 없이 가만히 둔다
+    if(view.mode==='lite')view.frozen=1.3;
+    view.base=spec;
+  });
+}
