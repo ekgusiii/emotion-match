@@ -38,6 +38,12 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 #vsheet .grab{width:38px;height:4px;border-radius:2px;background:rgba(27,26,25,.18);align-self:center}
 #vscroll{overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:120px}
 .vsec{font-size:12px;color:var(--mute);margin:0 4px 6px}
+.vrow{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.vrow .vcard{margin-bottom:0;flex:1}
+.hrt{flex:none;width:44px;height:44px;border:none;border-radius:50%;background:rgba(255,255,255,.75);font-size:18px;color:rgba(27,26,25,.25);font-family:inherit}
+.hrt.on{color:#e0577f}
+.vbtn2{width:100%;min-height:48px;border:none;border-radius:16px;background:rgba(255,255,255,.75);font-size:14px;font-family:inherit;color:var(--ink)}
+#vmsg{font-size:13px;color:var(--mute);text-align:center;margin:-4px 0 0;min-height:0}
 .vcard{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;border:none;border-radius:16px;background:rgba(255,255,255,.75);font-family:inherit;color:var(--ink);text-align:left;margin-bottom:8px}
 .vcard i{flex:none;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,hsl(var(--h,210) 60% 88%),hsl(var(--h2,240) 60% 82%));display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px}
 .vcard b{display:block;font-weight:500;font-size:15px}
@@ -123,7 +129,8 @@ details#opt .fld{margin-top:8px}
 <div id="vsheet" role="dialog" aria-label="공간 선택">
   <div class="grab"></div>
   <input class="fld" id="vq" placeholder="공간 이름 검색 (예: 국립현대미술관)" autocomplete="off">
-  <div id="vscroll"><div id="vrec"></div><div id="vl"></div><p class="hint" id="vh"></p></div>
+  <p id="vmsg"></p>
+  <div id="vscroll"><div id="fav"></div><div id="near"></div><div id="vrec"></div><div id="vl"></div><p class="hint" id="vh"></p></div>
 </div>
 
 <div id="foot"><button id="re">다시 생성</button><button id="next">감정 만들기</button></div>
@@ -318,15 +325,45 @@ const RK='em_recent_venues';
 const recent=()=>{try{return JSON.parse(localStorage.getItem(RK)||'[]')}catch(e){return[]}};
 function pushRecent(v){try{const a=[v,...recent().filter(x=>x.id!==v.id)].slice(0,5);localStorage.setItem(RK,JSON.stringify(a))}catch(e){}}
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const vcard=v=>`<button class="vcard" data-v="${v.id}"><i>${esc((v.name||'').charAt(0))}</i><div><b>${esc(v.name)}</b>${v.area?`<span>${esc(v.area)}</span>`:''}</div></button>`;
+let FAV=[],NEAR=null,NEARMSG='',LOGGED=false;
+const favIds=()=>new Set(FAV.map(v=>v.id));
+const dist=m=>m==null?'':m<1000?m+'m':(m/1000).toFixed(1)+'km';
+const vcard=(v,fav)=>`<div class="vrow"><button class="vcard" data-v="${v.id}"><i>${esc((v.name||'').charAt(0))}</i><div><b>${esc(v.name)}</b>${v.area||v.distance_m!=null?`<span>${[v.area,v.distance_m!=null?dist(v.distance_m):''].filter(Boolean).map(esc).join(' · ')}</span>`:''}</div></button><button class="hrt ${fav.has(v.id)?'on':''}" data-f="${v.id}" aria-label="즐겨찾기">${fav.has(v.id)?'♥':'♡'}</button></div>`;
 function paintV(){const b=$('vbtn');b.className=S.venue?'on':'';b.innerHTML=S.venue?`${esc(S.venue.name)} <small>변경</small>`:'공간 선택'}
 function drawV(){
-  const q=$('vq').value.trim();
+  const q=$('vq').value.trim(),fv=favIds();
   const rc=q?[]:recent();
-  $('vrec').innerHTML=rc.length?`<p class="vsec">최근 선택</p>`+rc.map(vcard).join(''):'';
-  $('vl').innerHTML=(vList.length?`<p class="vsec">${q?'검색 결과':'등록된 공간'}</p>`:'')+vList.map(vcard).join('');
+  $('fav').innerHTML=q?'':FAV.length?`<p class="vsec">내가 픽한 전시장</p>`+FAV.map(v=>vcard(v,fv)).join(''):LOGGED?`<p class="vsec">내가 픽한 전시장</p><p class="hint" style="text-align:left;margin:0 4px 6px">하트를 눌러 자주 가는 공간을 저장해요.</p>`:'';
+  $('near').innerHTML=q?'':`<p class="vsec">내 주변 전시장</p>`+(NEAR?(NEAR.length?NEAR.map(v=>vcard(v,fv)).join(''):'<p class="hint" style="text-align:left;margin:0 4px 6px">주변에 등록된 공간이 없어요. 검색해 보세요.</p>'):(NEARMSG?`<p class="hint" style="text-align:left;margin:0 4px 6px">${esc(NEARMSG)}</p>`:'')+`<button class="vbtn2" id="vnear" type="button">내 위치로 주변 공간 보기</button>`);
+  $('vrec').innerHTML=rc.length?`<p class="vsec">최근 선택</p>`+rc.map(v=>vcard(v,fv)).join(''):'';
+  $('vl').innerHTML=(vList.length?`<p class="vsec">${q?'검색 결과':'등록된 공간'}</p>`:'')+vList.map(v=>vcard(v,fv)).join('');
   const none=q&&!vList.length;
   $('vh').innerHTML=none?`"${esc(q)}" 공간이 아직 없어요. <a href="#" id="vreq" style="color:inherit">추가 요청하기</a>`:'';
+}
+async function loadFav(){
+  try{const u=window.sb&&(await sb.auth.getSession()).data.session;LOGGED=!!u;if(!u){FAV=[];return}
+    const {data,error}=await sb.from('venue_favorites').select('venue_id,created_at,venues(id,name,area,active)').order('created_at',{ascending:false});
+    if(error)throw error;FAV=(data||[]).filter(r=>r.venues&&r.venues.active).map(r=>({id:r.venues.id,name:r.venues.name,area:r.venues.area}))}
+  catch(e){FAV=[]}
+}
+function findNear(){
+  if(!navigator.geolocation||!window.sb){NEARMSG='이 기기에서는 위치를 쓸 수 없어요. 검색으로 찾아보세요.';NEAR=null;drawV();return}
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    try{const {data,error}=await sb.rpc('nearby_venues',{p_lat:pos.coords.latitude,p_lng:pos.coords.longitude,p_limit:5});if(error)throw error;NEAR=data||[];NEARMSG=''}
+    catch(e){NEAR=null;NEARMSG='주변 공간을 불러오지 못했어요. 검색으로 찾아보세요.'}
+    drawV()},
+    ()=>{NEAR=null;NEARMSG='위치를 쓰지 않아도 검색으로 찾을 수 있어요.';drawV()},
+    {timeout:8000,maximumAge:60000});
+}
+async function toggleFav(id,v){
+  $('vmsg').textContent='';
+  if(!LOGGED){$('vmsg').textContent='로그인하면 즐겨찾기를 저장할 수 있어요. 먼저 감정을 완성하고 로그인해보세요.';return}
+  const on=favIds().has(id);
+  try{
+    if(on){const {error}=await sb.from('venue_favorites').delete().eq('venue_id',id);if(error)throw error;FAV=FAV.filter(x=>x.id!==id)}
+    else{const {error}=await sb.from('venue_favorites').insert({venue_id:id,user_id:(await sb.auth.getSession()).data.session.user.id});if(error)throw error;FAV=[{id:v.id,name:v.name,area:v.area||null},...FAV]}
+  }catch(e){$('vmsg').textContent='저장하지 못했어요. 잠시 뒤 다시 시도해주세요.'}
+  drawV();
 }
 async function findV(){
   const q=$('vq').value.trim();
@@ -334,12 +371,18 @@ async function findV(){
   try{const {data,error}=await sb.rpc('search_venues',{q});if(error)throw error;vList=data||[];drawV()}
   catch(e){vList=[];$('vh').textContent='공간 목록을 불러오지 못했어요. 잠시 뒤 다시 시도해주세요.'}
 }
-function openV(){$('vq').value='';drawV();findV();$('vback').classList.add('show');$('vsheet').classList.add('show')}
+async function openV(){$('vq').value='';$('vmsg').textContent='';drawV();findV();loadFav().then(drawV);
+  try{if(navigator.permissions){const st=await navigator.permissions.query({name:'geolocation'});if(st.state==='granted'&&!NEAR)findNear()}}catch(e){}
+  $('vback').classList.add('show');$('vsheet').classList.add('show')}
 function closeV(){$('vback').classList.remove('show');$('vsheet').classList.remove('show')}
 $('vbtn').onclick=openV;$('vback').onclick=closeV;
 $('vq').oninput=()=>{clearTimeout(vTimer);vTimer=setTimeout(findV,200)};
-$('vsheet').onclick=e=>{const c=e.target.closest('.vcard');if(!c)return;const id=+c.dataset.v;
-  const v=vList.find(x=>x.id===id)||recent().find(x=>x.id===id);if(!v)return;
+$('vsheet').onclick=e=>{
+  if(e.target.id==='vnear'){findNear();return}
+  const h=e.target.closest('.hrt');const pick=id=>vList.find(x=>x.id===id)||(NEAR||[]).find(x=>x.id===id)||FAV.find(x=>x.id===id)||recent().find(x=>x.id===id);
+  if(h){const id=+h.dataset.f;const v=pick(id);if(v)toggleFav(id,v);return}
+  const c=e.target.closest('.vcard');if(!c)return;const id=+c.dataset.v;
+  const v=pick(id);if(!v)return;
   S.venue={id:v.id,name:v.name,area:v.area||null};pushRecent(S.venue);paintV();closeV();check()};
 $('vh').onclick=async e=>{
   if(e.target.id!=='vreq')return;e.preventDefault();
