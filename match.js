@@ -3,6 +3,7 @@
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
 import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796930000';
 import {simScore,SIM_NOTE} from './sim.js?v=1796930000';
+import {themeCSS,applyTheme,DEFAULT_THEME} from './themes.js?v=1796940000';
 const $=id=>document.getElementById(id);
 const KEY='em_match';
 const IMG=n=>`assets/cut/char_${String(n).padStart(2,"0")}.webp?v=1796930000`;
@@ -56,79 +57,81 @@ function me(){
 }
 const sim=simScore;
 const css=document.createElement('style');css.textContent=`
-#mt{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:linear-gradient(180deg,#f8f4fb,#f3f1f6);padding-top:env(safe-area-inset-top)}
+#mt{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:linear-gradient(180deg,var(--bg),var(--bg2));padding-top:env(safe-area-inset-top)}
 #mt.show{display:flex}
+#mt{color:var(--ink)}#mt button{color:var(--btn-ink)}#mt input,#mt textarea{color:var(--btn-ink)}
 #mt .hd{display:flex;align-items:center;gap:10px;padding:12px 16px 4px;flex:none}
 #mt .hd b{flex:1;text-align:center;font-size:15px;font-weight:600;margin-right:36px}
-#mt .bk{width:36px;height:36px;border:none;border-radius:50%;background:rgba(255,255,255,.7);font-size:16px}
-#mt .demo{margin:6px 16px 0;padding:7px 12px;border-radius:12px;background:rgba(27,26,25,.06);font-size:12px;color:var(--mute);text-align:center;flex:none}
+#mt .bk{width:36px;height:36px;border:none;border-radius:50%;background:rgba(var(--surf),.7);font-size:16px}
+#mt .demo{margin:6px 16px 0;padding:7px 12px;border-radius:12px;background:rgba(var(--ink-rgb),.06);font-size:12px;color:var(--mute);text-align:center;flex:none}
 #mt .bd{flex:1;min-height:0;overflow:auto;padding:14px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 #mt h2{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:6px 0 0;text-align:center}
 #mt p.s{font-size:13px;color:var(--mute);text-align:center;margin:4px 0 0}
 #mt .me{display:flex;flex-direction:column;align-items:center;gap:6px}
 #mt .me canvas{display:block;margin:0 auto;aspect-ratio:1}
-#mt .card{border:none;text-align:left;background:rgba(255,255,255,.75);border-radius:20px;padding:16px;font-family:inherit;font-size:14px;color:var(--ink);display:flex;flex-direction:column;gap:4px}
+#mt .card{border:none;text-align:left;background:rgba(var(--surf),.75);border-radius:20px;padding:16px;font-family:inherit;font-size:14px;color:var(--ink);display:flex;flex-direction:column;gap:4px}
 #mt .card b{font-size:16px}#mt .card span{color:var(--mute);font-size:13px}
-#mt .btn{height:52px;border:none;border-radius:999px;background:#0b0b0b;color:#fff;font-size:15px;font-family:inherit;flex:none}
-#mt .btn.g{background:rgba(255,255,255,.8);color:var(--ink)}
+#mt .btn{height:52px;border:none;border-radius:999px;background:var(--on-bg);color:var(--on-ink);font-size:15px;font-family:inherit;flex:none}
+#mt .btn.g{background:rgba(var(--surf),.8);color:var(--ink)}
 #mt .btn:disabled{opacity:.3}
 #mt .row{display:flex;gap:8px;flex-wrap:wrap}
-#mt .chip{padding:9px 14px;border-radius:999px;border:none;background:rgba(255,255,255,.7);font-size:13px;font-family:inherit;color:var(--ink)}
-#mt .chip.on{background:#0b0b0b;color:#fff}#mt .chip:disabled{opacity:.35}
-#mt textarea,#mt input[type=text]{width:100%;border:none;border-radius:16px;background:rgba(255,255,255,.8);padding:14px;font-size:15px;font-family:inherit;color:var(--ink);outline:none;resize:none}
+#mt .chip{padding:9px 14px;border-radius:999px;border:none;background:rgba(var(--surf),.7);font-size:13px;font-family:inherit;color:var(--ink)}
+#mt .chip.on{background:var(--on-bg);color:var(--on-ink)}#mt .chip:disabled{opacity:.35}
+#mt textarea,#mt input[type=text]{width:100%;border:none;border-radius:16px;background:rgba(var(--surf),.8);padding:14px;font-size:15px;font-family:inherit;color:var(--ink);outline:none;resize:none}
 #mt .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#mt .u{border:none;background:rgba(255,255,255,.7);border-radius:20px;padding:10px 10px 12px;font-family:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+#mt .u{border:none;background:rgba(var(--surf),.7);border-radius:20px;padding:10px 10px 12px;font-family:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 #mt .u:nth-child(2n){margin-top:22px}
 #mt .u canvas{display:block;aspect-ratio:1;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 #mt .u:hover canvas{transform:scale(1.06)}#mt .u:active canvas{transform:scale(.97)}
 #mt .u:nth-child(3n) img{animation-delay:-1.3s}#mt .u:nth-child(3n+1) img{animation-delay:-2.6s}
 @keyframes fl{50%{transform:translateY(-5px)}}
 #mt .u b{font-size:14px}#mt .u i{font-style:normal;font-size:11px;color:var(--mute)}
-#mt .tag{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(27,26,25,.07)}
+#mt .tag{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(var(--ink-rgb),.07)}
 #mt .pc{font-size:12px;font-weight:600}
-#mt .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ac47d;margin-right:5px}
-#mt .sw{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.75);border-radius:20px;padding:16px}
-#mt .tg{width:52px;height:30px;border-radius:999px;border:none;background:rgba(27,26,25,.2);position:relative}
-#mt .tg::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
-#mt .tg.on{background:#0b0b0b}#mt .tg.on::after{left:25px}
+#mt .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:5px}
+#mt .sw{display:flex;align-items:center;justify-content:space-between;background:rgba(var(--surf),.75);border-radius:20px;padding:16px}
+#mt .tg{width:52px;height:30px;border-radius:999px;border:none;background:rgba(var(--ink-rgb),.2);position:relative}
+#mt .tg::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--surf-solid);transition:.2s}
+#mt .tg.on{background:var(--on-bg)}#mt .tg.on::after{left:25px}
 #mt .msgs{flex:1;display:flex;flex-direction:column;gap:8px;overflow:auto}
-#mt .mg{max-width:80%;padding:10px 13px;border-radius:16px;background:rgba(255,255,255,.85);font-size:14px;line-height:1.45;align-self:flex-start}
-#mt .mg.mine{background:#0b0b0b;color:#fff;align-self:flex-end}#mt .mg small{display:block;font-size:11px;color:var(--mute);margin-bottom:2px}
+#mt .mg{max-width:80%;padding:10px 13px;border-radius:16px;background:rgba(var(--surf),.85);font-size:14px;line-height:1.45;align-self:flex-start}
+#mt .mg.mine{background:var(--on-bg);color:var(--on-ink);align-self:flex-end}#mt .mg small{display:block;font-size:11px;color:var(--mute);margin-bottom:2px}
 #mt .mem{display:flex;gap:8px;justify-content:center}#mt .mem canvas{aspect-ratio:1;flex:none}
-#mt .pulse{width:90px;height:90px;border-radius:50%;margin:10px auto;background:radial-gradient(circle,#c9b6ff,rgba(201,182,255,0));animation:pl 1.6s ease-in-out infinite}
+#mt .pulse{width:90px;height:90px;border-radius:50%;margin:10px auto;background:radial-gradient(circle,var(--accent2),rgba(var(--accent2-rgb),0));animation:pl 1.6s ease-in-out infinite}
 @keyframes pl{50%{transform:scale(1.5);opacity:.4}}
 #mt .lvh{text-align:center}#mt .lvh b{display:block;font-size:17px;font-weight:600}#mt .lvh span{font-size:13px;color:var(--mute)}
 #mt .orb{position:relative;width:min(100%,460px);aspect-ratio:1;margin:2px auto;flex:none}
-#mt .orb i{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(27,26,25,.07);transform:translate(-50%,-50%);pointer-events:none}
-#mt .orb .wdg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#mt .orb .wdg path{fill:rgba(120,100,255,.09)}#mt .orb .zl.me{color:rgba(27,26,25,.8);font-weight:700}
-#mt .orb .zl{position:absolute;font-size:10px;color:rgba(27,26,25,.38);transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+#mt .orb i{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(var(--ink-rgb),.07);transform:translate(-50%,-50%);pointer-events:none}
+#mt .orb .wdg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#mt .orb .wdg path{fill:rgba(var(--accent-rgb),.09)}#mt .orb .zl.me{color:rgba(var(--ink-rgb),.8);font-weight:700}
+#mt .orb .zl{position:absolute;font-size:10px;color:rgba(var(--ink-rgb),.38);transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
 #mt .orb .meo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:27%}
-#mt .orb .meo.hid{opacity:.5}#mt .orb .meo.hid::after{content:'';position:absolute;inset:-6%;border-radius:50%;border:1.5px dashed rgba(27,26,25,.25);pointer-events:none}
+#mt .orb .meo.hid{opacity:.5}#mt .orb .meo.hid::after{content:'';position:absolute;inset:-6%;border-radius:50%;border:1.5px dashed rgba(var(--ink-rgb),.25);pointer-events:none}
 #mt .orbu{position:absolute;border:none;background:none;padding:0;transform:translate(-50%,-50%);animation:drift 7s ease-in-out infinite;color:var(--ink);font-family:inherit}
 #mt .orbu em{position:absolute;top:92%;left:50%;transform:translateX(-50%);font-size:10px;font-style:normal;white-space:nowrap;color:var(--mute)}
 @keyframes drift{50%{transform:translate(calc(-50% + 4px),calc(-50% - 7px))}}
 @media (prefers-reduced-motion:reduce){#mt .orbu{animation:none}}
 #mt .sw small{display:block;font-size:12px;color:var(--mute);margin-top:3px}
-#mt .sheet{background:rgba(255,255,255,.92);border-radius:24px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:8px;flex:none}
+#mt .sheet{background:rgba(var(--surf),.92);border-radius:24px;padding:14px;box-shadow:0 8px 30px rgba(var(--shadow-rgb),.08);display:flex;flex-direction:column;gap:8px;flex:none}
 #mt .sheet p{margin:0;font-size:14px;line-height:1.5}
-#sheetbox .sheet{position:fixed;left:50%;bottom:88px;width:min(440px,calc(100% - 32px));transform:translateX(-50%);z-index:30;box-shadow:0 12px 40px rgba(0,0,0,.18);animation:shup .22s ease-out}
+#sheetbox .sheet{position:fixed;left:50%;bottom:88px;width:min(440px,calc(100% - 32px));transform:translateX(-50%);z-index:30;box-shadow:0 12px 40px rgba(var(--shadow-rgb),.18);animation:shup .22s ease-out}
 @keyframes shup{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 #mt .segw{display:flex;justify-content:center;padding:6px 16px 0;flex:none}
-#mt .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(27,26,25,.06)}
+#mt .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(var(--ink-rgb),.06)}
 #mt .seg button{border:none;background:none;border-radius:999px;padding:8px 16px;font-size:13px;font-family:inherit;color:var(--mute)}
-#mt .seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+#mt .seg button.on{background:var(--surf-solid);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(var(--shadow-rgb),.08)}
 #mt .bd.wn{padding-bottom:16px}
-#mt .nav{flex:none;display:flex;gap:6px;padding:8px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(248,244,251,.92);border-top:1px solid rgba(27,26,25,.06)}
+#mt .nav{flex:none;display:flex;gap:6px;padding:8px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(var(--nav-rgb),.92);border-top:1px solid rgba(var(--ink-rgb),.06)}
 #mt .nav button{flex:1;height:46px;border:none;border-radius:999px;background:none;font-size:14px;font-family:inherit;color:var(--mute);position:relative}
-#mt .nav button.on{background:#0b0b0b;color:#fff;font-weight:600}
-#mt .nav u{position:absolute;top:6px;right:calc(50% - 30px);min-width:16px;height:16px;border-radius:8px;background:#e5484d;color:#fff;font-size:10px;text-decoration:none;line-height:16px;text-align:center}
+#mt .nav button.on{background:var(--on-bg);color:var(--on-ink);font-weight:600}
+#mt .nav u{position:absolute;top:6px;right:calc(50% - 30px);min-width:16px;height:16px;border-radius:8px;background:var(--badge);color:var(--on-badge);font-size:10px;text-decoration:none;line-height:16px;text-align:center}
 #mt .sec{font-size:13px;color:var(--mute);margin:8px 0 -4px}
-#mt .rec{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.75);border-radius:20px;padding:12px}
+#mt .rec{display:flex;gap:12px;align-items:center;background:rgba(var(--surf),.75);border-radius:20px;padding:12px}
 #mt .rec .t{flex:1;min-width:0;font-size:13px;line-height:1.45}#mt .rec .t span{display:block;color:var(--mute);font-size:11px}
-#mt .dbg{font-size:12px;font-family:ui-monospace,monospace;background:rgba(255,255,255,.7);border-radius:16px;padding:12px;line-height:1.7;white-space:pre-wrap;word-break:break-all}
+#mt .dbg{font-size:12px;font-family:ui-monospace,monospace;background:rgba(var(--surf),.7);border-radius:16px;padding:12px;line-height:1.7;white-space:pre-wrap;word-break:break-all}
 `;
+const tcssv=document.createElement('style');tcssv.id='em-themes';tcssv.textContent=themeCSS();document.head.appendChild(tcssv);
 document.head.appendChild(css);
-const root=document.createElement('div');root.id='mt';document.body.appendChild(root);new MutationObserver(()=>mountAll(root)).observe(root,{childList:true});
+const root=document.createElement('div');root.id='mt';applyTheme(root,DEFAULT_THEME);document.body.appendChild(root);new MutationObserver(()=>mountAll(root)).observe(root,{childList:true});
 let V='live',stack=[],ctx={},timers=[],USER=null,PROF=null;
 const sb=window.sb;
 async function loadProf(){
@@ -451,13 +454,13 @@ function draw(){
   if(V==='login'){
     if(ctx.otp){
       root.innerHTML=shell('로그인',`<h2>메일로 온 6자리 코드</h2><p class="s">${ctx.otp}로 보냈어요. 코드를 입력하면 바로 들어와요.</p>
-      <input type="text" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="letter-spacing:.4em;text-align:center;font-size:24px;width:100%;border:none;border-radius:16px;background:rgba(255,255,255,.8);padding:14px;font-family:inherit;outline:none">
+      <input type="text" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="letter-spacing:.4em;text-align:center;font-size:24px;width:100%;border:none;border-radius:16px;background:rgba(var(--surf),.8);padding:14px;font-family:inherit;outline:none">
       <button class="btn" data-a="verify">확인</button>
       <p class="s" id="lmsg">${ctx.msg||''}</p>
       <p class="s"><span data-a="resend" style="text-decoration:underline">코드 다시 받기</span> · <span data-a="chmail" style="text-decoration:underline">이메일 바꾸기</span></p>`);
       setTimeout(()=>{const c=$('cd');if(c){c.focus();c.oninput=()=>{c.value=c.value.replace(/\D/g,'').slice(0,6);if(c.value.length===6)doVerify()}}},0);return}
     root.innerHTML=shell('로그인',`<h2>이메일로 시작해요</h2><p class="s">비밀번호 없이, 메일로 온 6자리 코드를 입력하면 들어와요.</p>
-    <input type="email" id="em" placeholder="이메일 주소" autocomplete="email" style="width:100%;border:none;border-radius:16px;background:rgba(255,255,255,.8);padding:14px;font-size:16px;font-family:inherit;outline:none">
+    <input type="email" id="em" placeholder="이메일 주소" autocomplete="email" style="width:100%;border:none;border-radius:16px;background:rgba(var(--surf),.8);padding:14px;font-size:16px;font-family:inherit;outline:none">
     <button class="btn" data-a="sendlink">코드 받기</button><p class="s" id="lmsg">${ctx.msg||''}</p>`);return}
   if(V==='nick'){
     const m0=me();
@@ -501,7 +504,7 @@ function draw(){
   }else if(V==='reqs'&&SRV()){
     if(!RQ){loadReq().then(()=>{if(V==='reqs')draw()});root.innerHTML=shell('대화','<h2>불러오는 중</h2><div class="pulse"></div>',true,'chat');return}
     const card=(r,u,extra)=>`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","52px")}<div style="flex:1"><b>${u.name}</b>${Object.keys(u.w).length?`<br><span>${sim(m,u)}% 비슷해요</span>`:''}</div></div>${u.text?`<span>${u.text}</span>`:''}${r.message?`<span>"${esc(r.message)}"</span>`:''}${extra}</div>`;
-    const acc=RQ.mt.map(r=>{const u=toR(r);return`<button class="card" data-a="mroom" data-v="${r.match_id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b>${getUn()[r.match_id]?`<span class="tag" style="background:#e5484d;color:#fff;margin-left:6px">${getUn()[r.match_id]}</span>`:''}<br><span>${r.last_body?esc(r.last_body.slice(0,30)):'대화 열기'}</span></div></div></button>`}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
+    const acc=RQ.mt.map(r=>{const u=toR(r);return`<button class="card" data-a="mroom" data-v="${r.match_id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b>${getUn()[r.match_id]?`<span class="tag" style="background:var(--badge);color:var(--on-badge);margin-left:6px">${getUn()[r.match_id]}</span>`:''}<br><span>${r.last_body?esc(r.last_body.slice(0,30)):'대화 열기'}</span></div></div></button>`}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
     const inc=RQ.inc.map(r=>card(r,toR(r),`<div class="row"><button class="chip" data-a="srvdeny" data-v="${r.request_id}">거절</button><button class="chip on" data-a="srvacc" data-v="${r.request_id}">수락</button></div>`)).join('')||'<p class="s">받은 신청이 없어요</p>';
     const snt=RQ.rq.filter(r=>r.direction==='out'&&r.status==='pending').map(r=>card(r,toR(r),`<span>답을 기다리는 중</span><div class="row"><button class="chip" data-a="srvcancel" data-v="${r.request_id}">신청 취소</button></div>`)).join('')||'<p class="s">보낸 신청이 없어요</p>';
     root.innerHTML=shell('대화',`<div class="sec">대화</div>${acc}<div class="sec">받은 신청</div>${inc}<div class="sec">보낸 신청</div>${snt}<p class="s" id="lmsg">${ctx.msg||''}</p>`,true,'chat');
