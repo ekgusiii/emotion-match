@@ -262,7 +262,7 @@ const CHARS=[
 ];
 function pickChar(A,sd){
   const rr=rng(sd.lay);
-  return CHARS.map(c=>{let s=0;for(const e in A.w)s+=A.w[e]*(c.aff[e]||0);return[c,s+rr()*.3]}).sort((a,b)=>b[1]-a[1]);
+  return CHARS.map(c=>{let s=0;for(const e in A.w)s+=A.w[e]*(c.aff[e]||0);return[c,s+rr()*.9]}).sort((a,b)=>b[1]-a[1]);
 }
 function design(A,T,sd,ov){
   const sc=pickChar(A,sd),c=sc[0][0];
@@ -326,7 +326,18 @@ function loop(ms){const dt=(ms-lastMs)/1000;lastMs=ms;if(cur&&S.step>=1)drawFx(m
 const KW=['슬픔','편안함','그리움','불안','아름다움','낯섦','설렘','혼란','공허함','불편함','분노','기쁨'];
 const S={step:0,venue:null,work:null,artist:null,note:null,kws:new Set(),A:null,T:null,sd:null,ov:null,P:null,tool:null,rec:-1};
 const newOv=()=>({fxs:1,fxo:1,fxd:1,fxr:1,size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',tex:'none',ta:.6});
-S.ov=newOv();
+/* 즉석 변주: 확정 이미지 6장은 그대로 두고, 색 치우침·몸 비율·눈빛·질감을 시드로 살짝씩 다르게 시작한다.
+   이 값이 '생성된 처음 모습'(S.ov0)이고, 슬라이더의 ↺ 는 여기로 되돌린다. */
+function randOv(sd){
+  const r=rng((sd.shape^sd.pal*7)>>>0),u=(a,b)=>a+(b-a)*r(),o=newOv();
+  o.hue=Math.round(u(-45,45)/5)*5;o.sat=+u(.9,1.35).toFixed(2);o.lit=+u(.96,1.08).toFixed(2);
+  o.sq=+u(-.45,.45).toFixed(2);o.skew=+u(-6,6).toFixed(1);o.jelly=r()<.4?+u(.1,.5).toFixed(2):0;
+  o.size=+u(.92,1.08).toFixed(2);o.rot=Math.round(u(-8,8));
+  o.pupil=+u(.85,1.4).toFixed(2);o.lid=r()<.3?+u(.1,.4).toFixed(2):0;
+  const g=r();o.gaze=g<.5?'auto':g<.62?'front':g<.76?'down':g<.88?'up':'side';
+  const t=r();if(t>.62){o.tex=t<.74?'soft':t<.85?'fuzzy':t<.93?'glossy':'sharp';o.ta=+u(.35,.7).toFixed(2)}
+  return o}
+S.ov=newOv();S.ov0=null;
 function newSeeds(){return{pal:r32(),shape:r32(),face:r32(),lay:r32()}}
 function rebuild(){S.P=design(S.A,S.T,S.sd,S.ov);build(S.P);document.documentElement.style.setProperty('--h',((S.P.h1+S.ov.hue+360)%360).toFixed(0));document.documentElement.style.setProperty('--h2',((S.P.h2+S.ov.hue+360)%360).toFixed(0))}
 
@@ -451,19 +462,19 @@ draftLoad();
 function replayGen(ms){const st=$('stage');st.classList.remove('gen');void st.offsetWidth;st.classList.add('gen');setTimeout(()=>st.classList.remove('gen'),ms)}
 function generate(){
   S.work=$('wk1').value.trim()||null;S.artist=$('ar1').value.trim()||null;S.note=$('nt1').value.trim()||null;
-  S.A=analyze($('tx').value.trim(),[...S.kws]);S.T=traits(S.A);S.sd=newSeeds();S.ov=newOv();S.tool='color';
-  S.step=1;ui();rebuild();replayGen(2300);
+  S.A=analyze($('tx').value.trim(),[...S.kws]);S.T=traits(S.A);S.sd=newSeeds();S.ov=randOv(S.sd);S.ov0={...S.ov};S.tool='color';
+  S.step=1;ui();rebuild();replayGen(1500);
   const ph=['감정의 결을 읽는 중','형태를 찾는 중','움직임을 입히는 중'];let i=0;$('sub').textContent=ph[0];
-  const iv=setInterval(()=>{i++;if(i<ph.length)$('sub').textContent=ph[i]},750);
-  setTimeout(()=>{clearInterval(iv);S.step=2;ui()},2300);
+  const iv=setInterval(()=>{i++;if(i<ph.length)$('sub').textContent=ph[i]},480);
+  setTimeout(()=>{clearInterval(iv);S.step=2;ui()},1500);
 }
-function regen(){S.sd=newSeeds();S.ov=newOv();S.tool='color';rebuild();if($('nm2').dataset.auto==='1')$('nm2').value=autoName();tools();replayGen(1200)}
+function regen(){S.sd=newSeeds();S.ov=randOv(S.sd);S.ov0={...S.ov};S.tool='color';rebuild();if($('nm2').dataset.auto==='1')$('nm2').value=autoName();tools();replayGen(1200)}
 
 const TOOLS=[['color','색'],['shape','형태'],['face','표정'],['tex','질감'],['size','크기'],['motion','움직임'],['fx','효과']];
 const chipRow=(items,cur,k)=>items.map(([v,l])=>`<button class="chip sm ${cur===v?'on':''}" data-v="${v}"${k?` data-k="${k}"`:''}>${l}</button>`).join('');
 const dec=st=>(String(st).split('.')[1]||'').length;
 const fmt=(v,st)=>(+v).toFixed(dec(st));
-const sr=(l,k,mn,mx,st,v)=>{const d=newOv()[k];return `<div class="sr"><span>${l}</span><input type="range" data-s="${k}" data-st="${st}" min="${mn}" max="${mx}" step="${st}" value="${v}" aria-label="${l}"><button class="sv ${+v!==d?'ch':''}" data-r="${k}" data-st="${st}" aria-label="${l} 기본값으로">${fmt(v,st)}</button></div>`};
+const sr=(l,k,mn,mx,st,v)=>{const d=(S.ov0||newOv())[k];return `<div class="sr"><span>${l}</span><input type="range" data-s="${k}" data-st="${st}" min="${mn}" max="${mx}" step="${st}" value="${v}" aria-label="${l}"><button class="sv ${+v!==d?'ch':''}" data-r="${k}" data-st="${st}" aria-label="${l} 기본값으로">${fmt(v,st)}</button></div>`};
 const TKEYS={color:['hue','sat','lit'],shape:['sq','skew','jelly'],face:['pupil','lid','gaze'],tex:['tex','ta'],size:['size','rot','x'],motion:['motion'],fx:['fx','fxs','fxo','fxd','fxr']};
 function tools(){
   $('tools').innerHTML=TOOLS.map(([k,l])=>`<button class="chip sm ${S.tool===k?'on':''}" data-t="${k}">${l}</button>`).join('');
@@ -487,10 +498,10 @@ function tools(){
 }
 $('tools').onclick=e=>{const t=e.target.closest('[data-t]');if(!t||t.dataset.t===S.tool)return;S.tool=t.dataset.t;tools();t.scrollIntoView({block:'nearest',inline:'nearest'})};
 $('adj').oninput=e=>{const k=e.target.dataset.s;if(!k)return;const v=+e.target.value;S.ov[k]=v;rebuild();
-  const b=e.target.parentNode.querySelector('.sv');b.textContent=fmt(v,e.target.dataset.st);b.classList.toggle('ch',v!==newOv()[k])};
+  const b=e.target.parentNode.querySelector('.sv');b.textContent=fmt(v,e.target.dataset.st);b.classList.toggle('ch',v!==(S.ov0||newOv())[k])};
 $('adj').onclick=e=>{
   const r=e.target.closest('[data-r]');
-  if(r){const k=r.dataset.r;S.ov[k]=newOv()[k];rebuild();tools();return}
+  if(r){const k=r.dataset.r;S.ov[k]=(S.ov0||newOv())[k];rebuild();tools();return}
   const t=e.target.closest('[data-v],[data-a]')||e.target,a=t.dataset.a;
   if(t.dataset.v!==undefined){const v=t.dataset.v==='null'?null:t.dataset.v;S.ov[t.dataset.k||S.tool]=v;rebuild();tools()}
 };
