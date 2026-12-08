@@ -253,16 +253,64 @@ function traits(A){
 // 캐릭터 디자인은 만들지 않는다. assets/ 의 확정 이미지 6장 중 감정에 맞는 것을 고른다.
 // 새 캐릭터가 확정되면 이 표에 한 줄만 추가하면 된다.
 const CHARS=[
- {id:1,n:'솜뭉치',src:'assets/cut/char_01.png?v=1796762192',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
- {id:2,n:'젤리별',src:'assets/cut/char_02.png?v=1796762192',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
- {id:3,n:'이끼덩이',src:'assets/cut/char_03.png?v=1796762192',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
- {id:4,n:'비구름',src:'assets/cut/char_04.png?v=1796762192',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
- {id:5,n:'별불꽃',src:'assets/cut/char_05.png?v=1796762192',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
- {id:6,n:'똬리',src:'assets/cut/char_06.png?v=1796762192',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
+ {id:1,n:'솜뭉치',src:'assets/cut/char_01.png?v=1796762550',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
+ {id:2,n:'젤리별',src:'assets/cut/char_02.png?v=1796762550',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
+ {id:3,n:'이끼덩이',src:'assets/cut/char_03.png?v=1796762550',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
+ {id:4,n:'비구름',src:'assets/cut/char_04.png?v=1796762550',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
+ {id:5,n:'별불꽃',src:'assets/cut/char_05.png?v=1796762550',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
+ {id:6,n:'똬리',src:'assets/cut/char_06.png?v=1796762550',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}},
+ {id:7,n:'먹먹이',src:'assets/cut/char_07.png?v=1796762550',h:[248,283],aff:{'슬픔':0.9,'불안':0.4,'그리움':0.3}},
+ {id:8,n:'줄줄이',src:'assets/cut/char_08.png?v=1796762550',h:[248,283],aff:{'슬픔':1,'공허함':0.4}},
+ {id:9,n:'돌구멍',src:'assets/cut/char_09.png?v=1796762550',h:[255,290],aff:{'슬픔':0.8,'공허함':0.5,'그리움':0.3}},
+ {id:10,n:'구름빵',src:'assets/cut/char_10.png?v=1796762550',h:[11,46],aff:{'편안함':1,'기쁨':0.2}},
+ {id:11,n:'이끼언덕',src:'assets/cut/char_11.png?v=1796762550',h:[49,84],aff:{'편안함':0.9,'낯섦':0.2}},
+ {id:12,n:'말랑구름',src:'assets/cut/char_12.png?v=1796762550',h:[345,20],aff:{'편안함':0.8,'아름다움':0.5}},
+ {id:13,n:'별빛구름',src:'assets/cut/char_13.png?v=1796762550',h:[335,10],aff:{'그리움':1,'아름다움':0.4,'설렘':0.2}},
+ {id:14,n:'방울방울',src:'assets/cut/char_14.png?v=1796762550',h:[231,266],aff:{'낯섦':0.7,'혼란':0.4,'설렘':0.2}},
+ {id:15,n:'바람털',src:'assets/cut/char_15.png?v=1796762550',h:[277,312],aff:{'불안':0.9,'혼란':0.3}},
+ {id:16,n:'실뭉치',src:'assets/cut/char_16.png?v=1796762550',h:[276,311],aff:{'혼란':0.9,'불안':0.5}},
+ {id:17,n:'소용돌이링',src:'assets/cut/char_17.png?v=1796762550',h:[282,317],aff:{'혼란':0.8,'낯섦':0.4}},
+ {id:18,n:'울퉁이',src:'assets/cut/char_18.png?v=1796762550',h:[337,12],aff:{'불편함':0.8,'낯섦':0.4}},
+ {id:19,n:'꽃잎젤리',src:'assets/cut/char_19.png?v=1796762550',h:[330,5],aff:{'아름다움':1,'설렘':0.3}},
+ {id:20,n:'진주조개',src:'assets/cut/char_20.png?v=1796762550',h:[345,20],aff:{'아름다움':0.9,'편안함':0.4}},
+ {id:21,n:'물결방울',src:'assets/cut/char_21.png?v=1796762550',h:[313,348],aff:{'아름다움':0.8,'낯섦':0.3}},
+ {id:22,n:'이끼도넛',src:'assets/cut/char_22.png?v=1796762550',h:[289,324],aff:{'낯섦':0.9,'혼란':0.3}},
+ {id:23,n:'무지개조각',src:'assets/cut/char_23.png?v=1796762550',h:[329,4],aff:{'낯섦':0.8,'혼란':0.5}},
+ {id:24,n:'행성방울',src:'assets/cut/char_24.png?v=1796762550',h:[277,312],aff:{'아름다움':0.6,'낯섦':0.7,'그리움':0.2}},
+ {id:25,n:'하트털',src:'assets/cut/char_25.png?v=1796762550',h:[338,13],aff:{'설렘':1,'기쁨':0.5,'아름다움':0.3}},
+ {id:26,n:'반짝별',src:'assets/cut/char_26.png?v=1796762550',h:[350,25],aff:{'설렘':0.9,'기쁨':0.6,'아름다움':0.4}},
+ {id:27,n:'놀람방울',src:'assets/cut/char_27.png?v=1796762550',h:[329,4],aff:{'설렘':0.7,'불안':0.4,'기쁨':0.3}},
+ {id:28,n:'회오리',src:'assets/cut/char_28.png?v=1796762550',h:[293,328],aff:{'혼란':1,'불안':0.3}},
+ {id:29,n:'매듭이',src:'assets/cut/char_29.png?v=1796762550',h:[341,16],aff:{'혼란':0.9,'낯섦':0.3}},
+ {id:30,n:'꽃물방울',src:'assets/cut/char_30.png?v=1796762550',h:[314,349],aff:{'혼란':0.5,'설렘':0.5,'낯섦':0.4}},
+ {id:31,n:'달구멍',src:'assets/cut/char_31.png?v=1796762550',h:[302,337],aff:{'공허함':1,'슬픔':0.3}},
+ {id:32,n:'유리방울',src:'assets/cut/char_32.png?v=1796762550',h:[291,326],aff:{'공허함':0.9,'낯섦':0.4}},
+ {id:33,n:'먹구름속',src:'assets/cut/char_33.png?v=1796762550',h:[278,313],aff:{'공허함':0.8,'불편함':0.4,'슬픔':0.3}},
+ {id:34,n:'가시공',src:'assets/cut/char_34.png?v=1796762550',h:[37,72],aff:{'불편함':0.9,'분노':0.3}},
+ {id:35,n:'울퉁바위',src:'assets/cut/char_35.png?v=1796762550',h:[305,340],aff:{'불편함':0.8,'공허함':0.2}},
+ {id:36,n:'주름조개',src:'assets/cut/char_36.png?v=1796762550',h:[2,37],aff:{'불편함':0.7,'낯섦':0.3}},
+ {id:37,n:'뾰족이',src:'assets/cut/char_37.png?v=1796762550',h:[338,13],aff:{'분노':1,'불편함':0.4}},
+ {id:38,n:'용암구름',src:'assets/cut/char_38.png?v=1796762550',h:[350,25],aff:{'분노':0.9,'불편함':0.4}},
+ {id:39,n:'보라수정',src:'assets/cut/char_39.png?v=1796762550',h:[308,343],aff:{'분노':0.7,'아름다움':0.3,'불편함':0.3}},
+ {id:40,n:'햇살이',src:'assets/cut/char_40.png?v=1796762550',h:[30,65],aff:{'기쁨':1,'설렘':0.4}},
+ {id:41,n:'방울송이',src:'assets/cut/char_41.png?v=1796762550',h:[8,43],aff:{'기쁨':0.8,'아름다움':0.4,'설렘':0.3}},
+ {id:42,n:'팝콘구름',src:'assets/cut/char_42.png?v=1796762550',h:[26,61],aff:{'기쁨':0.9,'설렘':0.5}},
+ {id:43,n:'보송구름',src:'assets/cut/char_43.png?v=1796762550',h:[309,344],aff:{'불안':0.8,'그리움':0.6,'낯섦':0.3}},
+ {id:44,n:'별젤리',src:'assets/cut/char_44.png?v=1796762550',h:[310,345],aff:{'편안함':0.9,'아름다움':0.6,'설렘':0.3}},
+ {id:45,n:'이끼새싹',src:'assets/cut/char_45.png?v=1796762550',h:[56,91],aff:{'낯섦':0.7,'편안함':0.6,'기쁨':0.3}},
+ {id:46,n:'눈물구름',src:'assets/cut/char_46.png?v=1796762550',h:[256,291],aff:{'슬픔':1,'그리움':0.5,'공허함':0.3}},
+ {id:47,n:'웃는별',src:'assets/cut/char_47.png?v=1796762550',h:[20,55],aff:{'기쁨':1,'설렘':0.7}},
+ {id:48,n:'감긴똬리',src:'assets/cut/char_48.png?v=1796762550',h:[290,325],aff:{'불편함':0.8,'분노':0.6,'혼란':0.4}},
+ {id:49,n:'수정덩이',src:'assets/cut/char_49.png?v=1796762550',h:[282,317],aff:{'아름다움':0.8,'낯섦':0.5,'공허함':0.2}},
+ {id:50,n:'꽃잠',src:'assets/cut/char_50.png?v=1796762550',h:[354,29],aff:{'편안함':1,'아름다움':0.5}},
+ {id:51,n:'달바위',src:'assets/cut/char_51.png?v=1796762550',h:[330,5],aff:{'공허함':0.8,'낯섦':0.6}},
+ {id:52,n:'심술구름',src:'assets/cut/char_52.png?v=1796762550',h:[295,330],aff:{'분노':0.9,'불편함':0.6}},
+ {id:53,n:'눈물방울이',src:'assets/cut/char_53.png?v=1796762550',h:[273,308],aff:{'슬픔':0.8,'불안':0.5}},
+ {id:54,n:'별꼬리구름',src:'assets/cut/char_54.png?v=1796762550',h:[330,5],aff:{'설렘':0.8,'그리움':0.7,'아름다움':0.4}}
 ];
 function pickChar(A,sd){
   const rr=rng(sd.lay);
-  return CHARS.map(c=>{let s=0;for(const e in A.w)s+=A.w[e]*(c.aff[e]||0);return[c,s+rr()*.9]}).sort((a,b)=>b[1]-a[1]);
+  return CHARS.map(c=>{let s=0;for(const e in A.w)s+=A.w[e]*(c.aff[e]||0);return[c,s+rr()*.6]}).sort((a,b)=>b[1]-a[1]);
 }
 function design(A,T,sd,ov){
   const sc=pickChar(A,sd),c=sc[0][0];
@@ -282,7 +330,7 @@ function design(A,T,sd,ov){
 /* ============ 3. 화면에 올리기 (크기·위치·회전·움직임·작은 효과만) ============ */
 const cv=$('cv'),fxl=$('fx');
 let cur=null;
-import {CUT,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx} from './charview.js?v=1796762192';
+import {CUT,CNAME,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx} from './charview.js?v=1796762550';
 function build(P){
   const k=P.c.id;loadImg(srcOf(k));
   const f=P.fx||P.fxAuto;
@@ -362,7 +410,7 @@ function ui(){
   resize();
 }
 /* 닉네임 자동 배정: '느긋한 이끼덩이'처럼 형용사 + 캐릭터 이름. 직접 고치면 그 값을 써요 */
-const CN={1:'솜뭉치',2:'젤리별',3:'이끼덩이',4:'비구름',5:'별불꽃',6:'똬리'},ADJ=['느긋한','말랑한','조용한','반짝이는','포근한','수줍은','엉뚱한','나른한','몽글한','다정한','살랑이는','햇살 같은'];
+const CN=CNAME,ADJ=['느긋한','말랑한','조용한','반짝이는','포근한','수줍은','엉뚱한','나른한','몽글한','다정한','살랑이는','햇살 같은'];
 const autoName=()=>ADJ[Math.floor(Math.random()*ADJ.length)]+' '+(CN[S.P&&S.P.idx]||'감정');
 function setAutoName(){const n=$('nm2');if(!n.value||n.dataset.auto==='1'){n.value=autoName();n.dataset.auto='1'}}
 $('nm2').oninput=()=>{$('nm2').dataset.auto='0'};
@@ -485,7 +533,7 @@ function tools(){
   let b='';
   if(S.tool==='color')b=sr('색조','hue',-180,180,5,o.hue)+sr('선명도','sat',.2,1.8,.05,o.sat)+sr('밝기','lit',.8,1.2,.02,o.lit);
   if(S.tool==='shape')b=sr('길쭉 ↔ 납작','sq',-1,1,.05,o.sq)+sr('기울임','skew',-12,12,.5,o.skew)+sr('말랑','jelly',0,1,.05,o.jelly);
-  if(S.tool==='face')b=hasEyes?sr('눈동자','pupil',.65,1.5,.05,o.pupil)+sr('졸린 눈','lid',0,.8,.02,o.lid)+`<div class="chips">${chipRow([['auto','따라보기'],['front','정면'],['down','아래'],['up','위'],['side','흘겨보기']],o.gaze,'gaze')}</div>`:'<p class="hint">이 친구는 눈을 감고 있어서 표정은 몸의 움직임으로 보여줘요</p>';
+  if(S.tool==='face')b=hasEyes?sr('눈동자','pupil',.65,1.5,.05,o.pupil)+sr('졸린 눈','lid',0,.8,.02,o.lid)+`<div class="chips">${chipRow([['auto','따라보기'],['front','정면'],['down','아래'],['up','위'],['side','흘겨보기']],o.gaze,'gaze')}</div>`:'<p class="hint">이 친구의 표정은 몸의 움직임으로 보여줘요</p>';
   if(S.tool==='tex')b=`<div class="chips">${chipRow([['none','원래'],['soft','몽글'],['fuzzy','보송'],['glossy','말랑 광택'],['sharp','까슬']],o.tex,'tex')}</div>`+sr('정도','ta',0,1,.05,o.ta).replace('class="sr"',`class="sr"${o.tex==='none'?' style="opacity:.35;pointer-events:none"':''}`);
   if(S.tool==='size')b=sr('크기','size',.6,1.3,.05,o.size)+sr('회전','rot',-25,25,1,o.rot)+sr('위치','x',-60,60,1,o.x);
   if(S.tool==='motion')b=`<div class="chips">${chipRow([[null,'자동'],['bounce','통통'],['sway','느릿'],['tremble','떨림'],['sink','가라앉음'],['tilt','갸우뚱'],['spin','뒤척임'],['pulse','팽창'],['fade','흐려짐']],o.motion)}</div>`;
@@ -545,6 +593,6 @@ window.__S=S;
 </script>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script type="module" src="match.js?v=1796762193"></script>
+<script type="module" src="match.js?v=1796762551"></script>
 </body>
 </html>
