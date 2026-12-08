@@ -26,6 +26,15 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 #s1{padding:18px 24px 0;gap:16px;overflow:auto}
 #tx{width:100%;min-height:112px;border:none;border-radius:20px;background:rgba(255,255,255,.7);padding:16px;font-size:16px;line-height:1.5;font-family:inherit;color:var(--ink);resize:none;outline:none}
 #tx::placeholder{color:rgba(27,26,25,.35)}
+.fld{width:100%;height:46px;border:none;border-radius:14px;background:rgba(255,255,255,.7);padding:0 14px;font-size:16px;font-family:inherit;color:var(--ink);outline:none}
+.fld::placeholder{color:rgba(27,26,25,.35)}
+#vsel{display:flex;flex-direction:column;gap:10px;width:100%}
+#vl{max-height:132px;overflow:auto}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin:0;line-height:1.5}
+details#opt{width:100%}
+details#opt summary{font-size:13px;color:var(--mute);text-align:center;cursor:pointer;list-style:none;padding:6px}
+details#opt summary::-webkit-details-marker{display:none}
+details#opt .fld{margin-top:8px}
 .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .chip{padding:11px 16px;border-radius:999px;border:none;background:rgba(255,255,255,.6);font-size:14px;color:var(--ink);font-family:inherit}
 .chip.on{background:var(--ink);color:#fff}
@@ -82,9 +91,18 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 <div id="head"><h1 id="q"></h1><p id="sub"></p></div>
 
 <div class="scr" id="s1">
-  <div class="chips" id="wk"></div>
-  <textarea id="tx" placeholder="이 작품 앞에서 어떤 마음이었나요?" maxlength="140"></textarea>
+  <div id="vsel">
+    <input class="fld" id="vq" placeholder="공간 이름 검색 (예: 미술관)" autocomplete="off">
+    <div class="chips" id="vl"></div>
+    <p class="hint" id="vh"></p>
+  </div>
+  <textarea id="tx" placeholder="오늘 어떤 마음이었나요?" maxlength="140"></textarea>
   <div class="chips" id="kw"></div>
+  <details id="opt"><summary>작품 · 작가 · 메모 남기기 (선택)</summary>
+    <input class="fld" id="wk1" placeholder="작품 이름" maxlength="60">
+    <input class="fld" id="ar1" placeholder="작가" maxlength="60">
+    <input class="fld" id="nt1" placeholder="메모" maxlength="120">
+  </details>
 </div>
 
 <div class="scr" id="s3">
@@ -251,9 +269,8 @@ let lastMs=0;
 function loop(ms){const dt=(ms-lastMs)/1000;lastMs=ms;if(cur&&S.step>=1)drawFx(ms/1000);requestAnimationFrame(loop)}
 
 /* ============ 4. 흐름 (이전과 동일) ============ */
-const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 const KW=['슬픔','편안함','그리움','불안','아름다움','낯섦','설렘','혼란','공허함','불편함','분노','기쁨'];
-const S={step:0,work:null,kws:new Set(),A:null,T:null,sd:null,ov:null,P:null,tool:null,rec:-1};
+const S={step:0,venue:null,work:null,artist:null,note:null,kws:new Set(),A:null,T:null,sd:null,ov:null,P:null,tool:null,rec:-1};
 const newOv=()=>({fxs:1,fxo:1,fxd:1,fxr:1,size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',tex:'none',ta:.6});
 S.ov=newOv();
 function newSeeds(){return{pal:r32(),shape:r32(),face:r32(),lay:r32()}}
@@ -266,7 +283,7 @@ function ui(){
   $('back').style.visibility=s===2?'visible':'hidden';
   $('foot').className=s===1?'hide':s===2?'r':'';
   if(s===0){
-    $('s1').classList.add('on');$('q').textContent='어떤 작품이 마음에 남았나요?';$('sub').textContent='작품을 고르고 한마디를 남겨주세요.';
+    $('s1').classList.add('on');$('q').textContent='오늘은 어디에 다녀오셨나요?';$('sub').textContent='공간을 고르고 마음을 남겨주세요.';
     $('next').textContent='감정 만들기';check();
     document.documentElement.style.setProperty('--h',210);document.documentElement.style.setProperty('--h2',240);
   }else if(s===1){
@@ -279,16 +296,53 @@ function ui(){
   }
   resize();
 }
-function check(){$('next').disabled=!(S.work&&($('tx').value.trim()||S.kws.size))}
-function drawWk(){$('wk').innerHTML=WORKS.map(w=>`<button class="chip ${S.work===w?'on':''}" data-w="${w}">${w}</button>`).join('')}
-drawWk();
-$('wk').onclick=e=>{const w=e.target.dataset.w;if(!w)return;S.work=S.work===w?null:w;drawWk();check()};
+function check(){$('next').disabled=!(S.venue&&($('tx').value.trim()||S.kws.size));draftSave()}
+/* 공간 선택: 운영자가 등록한 목록에서 검색 (search_venues). 목록에 없으면 추가 요청 */
+let vTimer=0,vList=[];
+function drawV(){
+  const q=$('vq').value.trim();
+  $('vl').innerHTML=(S.venue&&!q?[S.venue]:vList).map(v=>`<button class="chip ${S.venue&&S.venue.id===v.id?'on':''}" data-v="${v.id}">${v.name}</button>`).join('');
+  const none=q&&!vList.length;
+  $('vh').innerHTML=none?`"${q.replace(/</g,'&lt;')}" 공간이 아직 없어요. <a href="#" id="vreq" style="color:inherit">추가 요청하기</a>`:'';
+}
+async function findV(){
+  const q=$('vq').value.trim();
+  if(!window.sb){vList=[];$('vh').textContent='공간 목록을 불러올 수 없어요.';return}
+  try{const {data,error}=await sb.rpc('search_venues',{q});if(error)throw error;vList=data||[];drawV()}
+  catch(e){vList=[];$('vh').textContent='공간 목록을 불러오지 못했어요. 잠시 뒤 다시 시도해주세요.'}
+}
+$('vq').oninput=()=>{clearTimeout(vTimer);vTimer=setTimeout(findV,250)};
+$('vl').onclick=e=>{const id=+e.target.dataset.v;if(!id)return;const v=vList.find(x=>x.id===id)||S.venue;S.venue=(S.venue&&S.venue.id===id)?null:{id:v.id,name:v.name};drawV();check()};
+$('vh').onclick=async e=>{
+  if(e.target.id!=='vreq')return;e.preventDefault();
+  const name=$('vq').value.trim();
+  try{
+    const u=window.sb&&(await sb.auth.getSession()).data.session;
+    if(!u){$('vh').textContent='로그인 후에 공간을 요청할 수 있어요. 지금은 다른 공간을 골라주세요.';return}
+    const {error}=await sb.from('venue_requests').insert({user_id:u.user.id,name,area:null,note:null});
+    $('vh').textContent=error&&error.code!=='23505'?'요청하지 못했어요. 잠시 뒤 다시 시도해주세요.':'요청을 보냈어요. 등록되면 고를 수 있어요.';
+  }catch(err){$('vh').textContent='요청하지 못했어요. 잠시 뒤 다시 시도해주세요.'}
+};
+findV();
+/* 임시 저장(이 기기): 쓰던 내용이 있으면 이어서 */
+const DK='em_draft';
+function draftSave(){try{if(S.step!==0)return;const d={venue:S.venue,text:$('tx').value,kws:[...S.kws],work:$('wk1').value,artist:$('ar1').value,note:$('nt1').value};
+  if(!d.venue&&!d.text&&!d.kws.length&&!d.work&&!d.artist&&!d.note)localStorage.removeItem(DK);else localStorage.setItem(DK,JSON.stringify(d))}catch(e){}}
+function draftClear(){try{localStorage.removeItem(DK)}catch(e){}}
+function draftLoad(){try{const d=JSON.parse(localStorage.getItem(DK)||'null');if(!d)return;
+  S.venue=d.venue||null;$('tx').value=d.text||'';(d.kws||[]).forEach(k=>S.kws.add(k));
+  $('wk1').value=d.work||'';$('ar1').value=d.artist||'';$('nt1').value=d.note||'';
+  if($('wk1').value||$('ar1').value||$('nt1').value)$('opt').open=true;
+  document.querySelectorAll('#kw .chip').forEach(c=>c.classList.toggle('on',S.kws.has(c.dataset.k)));drawV();check()}catch(e){}}
+['wk1','ar1','nt1'].forEach(i=>$(i).oninput=draftSave);
 $('kw').innerHTML=KW.map(k=>`<button class="chip" data-k="${k}">${k}</button>`).join('');
 $('kw').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.kws.has(k)?S.kws.delete(k):S.kws.add(k);e.target.classList.toggle('on');check()};
 $('tx').oninput=check;
+draftLoad();
 
 function replayGen(ms){const st=$('stage');st.classList.remove('gen');void st.offsetWidth;st.classList.add('gen');setTimeout(()=>st.classList.remove('gen'),ms)}
 function generate(){
+  S.work=$('wk1').value.trim()||null;S.artist=$('ar1').value.trim()||null;S.note=$('nt1').value.trim()||null;
   S.A=analyze($('tx').value.trim(),[...S.kws]);S.T=traits(S.A);S.sd=newSeeds();S.ov=newOv();S.tool=null;
   S.step=1;ui();rebuild();replayGen(2300);
   const ph=['감정의 결을 읽는 중','형태를 찾는 중','움직임을 입히는 중'];let i=0;$('sub').textContent=ph[0];
@@ -333,14 +387,14 @@ function vector(P){
 }
 function save(name){
   try{const a=JSON.parse(localStorage.getItem('em_chars')||'[]');
-    const rec={asset:S.P.idx,work:S.work,text:$('tx').value.trim(),kws:[...S.kws],name,vec:vector(S.P),seeds:S.sd,ov:S.ov,at:new Date().toISOString()};
+    const rec={asset:S.P.idx,venue:S.venue,work:S.work,artist:S.artist,note:S.note,text:$('tx').value.trim(),kws:[...S.kws],name,vec:vector(S.P),seeds:S.sd,ov:S.ov,at:new Date().toISOString()};
     if(S.rec>=0&&a[S.rec])a[S.rec]=rec;else{a.push(rec);S.rec=a.length-1}
     localStorage.setItem('em_chars',JSON.stringify(a));return true}catch(e){return false}
 }
 function finish(){
-  S.rec=-1;save('');
+  S.rec=-1;save('');draftClear();
   $('dstage').appendChild($('cvw'));
-  $('dtx').textContent=($('tx').value.trim()||S.T.keys.slice(0,3).join(' · '))+(S.work?'  —  '+S.work:'');
+  $('dtx').textContent=($('tx').value.trim()||S.T.keys.slice(0,3).join(' · '))+(S.venue?'  —  '+S.venue.name:'');
   $('dnm').value='';$('done').classList.add('show');resize();
 }
 function closeDone(){$('done').classList.remove('show');$('stage').appendChild($('cvw'));resize()}
@@ -350,7 +404,7 @@ $('meetgo').onclick=()=>{
   // 저장이 정상 완료된 경우에만 LIVE 로 이동
   if(!save($('dnm').value)){$('dmsg').textContent='저장하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 눌러주세요.';return}
   $('dmsg').textContent='';try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch()};
-$('again').onclick=()=>{closeDone();$('tx').value='';S.work=null;drawWk();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
+$('again').onclick=()=>{closeDone();$('tx').value='';S.venue=null;S.work=S.artist=S.note=null;['wk1','ar1','nt1'].forEach(i=>$(i).value='');$('opt').open=false;$('vq').value='';drawV();draftClear();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
 
 ui();requestAnimationFrame(loop);
 window.__S=S;

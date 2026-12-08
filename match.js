@@ -299,7 +299,7 @@ function draw(){
   }else if(V==='user'){
     const u=U(ctx.id),s=sim(m,u),liked=st.liked.includes(u.id),sent=st.sent[u.id];
     root.innerHTML=shell(u.name,`<div class="me">${CV(u,"full","min(46vw,200px)")}<b>${u.name}</b><div class="row" style="justify-content:center">${kwsOf(u)}</div><span class="pc">${s}% 비슷해요</span></div>
-    <div class="card"><span>인상 깊었던 작품 · ${u.work}</span><b style="font-weight:500;line-height:1.5">${u.text}</b></div>
+    <div class="card"><span>${u.work?'인상 깊었던 작품 · '+u.work:'남긴 마음'}</span><b style="font-weight:500;line-height:1.5">${u.text}</b></div>
     <div class="row"><button class="btn g" style="flex:1" data-a="like">${liked?'♥ 공감했어요':'♡ 공감'}</button><button class="btn" style="flex:2" data-a="ask" ${sent?'disabled':''}>${sent?'신청을 보냈어요':'대화 신청'}</button></div>
     <p class="s">상대가 수락하기 전에는 대화가 열리지 않고, 개인정보는 보이지 않아요.</p>`);
   }else if(V==='reqs'){
