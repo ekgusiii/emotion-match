@@ -4,198 +4,226 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0e0e0f">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>EMOTION MAKER</title>
 <style>
-:root{--bg:#0e0e0f;--fg:#f2f0ea;--mute:#8a8780;--line:#26262a;--card:#17171a}
+:root{--h:210;--ink:#1b1a19;--mute:rgba(27,26,25,.45)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,"Apple SD Gothic Neo","Pretendard",sans-serif}
-body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-top:env(safe-area-inset-top)}
-header{padding:16px 20px 0;display:flex;justify-content:space-between;align-items:baseline}
-h1{font-size:12px;letter-spacing:.22em;font-weight:500;margin:0}
-.hint{font-size:12px;color:var(--mute)}
-#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;touch-action:none;padding:8px}
-#stage svg{width:min(100%,56dvh);height:auto;max-height:100%;touch-action:none;cursor:grab}
-#panel{border-top:1px solid var(--line);padding:14px 20px calc(16px + env(safe-area-inset-bottom));background:var(--bg)}
-#tabs{display:flex;gap:6px;margin-bottom:14px}
-#tabs button{flex:1;padding:9px 0;border:1px solid var(--line);background:none;color:var(--mute);border-radius:999px;font-size:13px;font-family:inherit}
-#tabs button.on{color:var(--bg);background:var(--fg);border-color:var(--fg)}
-.body{min-height:132px;display:flex;flex-direction:column;gap:12px}
-.row{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute)}
-.row label{width:48px;flex:none}
-.row input[type=range]{flex:1;accent-color:var(--fg)}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute);background:none;font-family:inherit}
-.chip.on{color:var(--fg);border-color:var(--fg)}
-input[type=text]{width:100%;background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit;outline:none}
-input[type=text]:focus{border-color:var(--mute)}
-.actions{display:flex;gap:8px;margin-top:2px}
-.btn{flex:1;padding:13px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--fg);font-size:14px;font-family:inherit}
-.btn.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-#done{position:fixed;inset:0;background:rgba(14,14,15,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+html,body{margin:0;height:100%;font-family:-apple-system,"Apple SD Gothic Neo","Pretendard",sans-serif;color:var(--ink)}
+body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,hsl(var(--h) 45% 96%) 0%,hsl(var(--h) 50% 84%) 100%);
+  transition:background .5s;padding:env(safe-area-inset-top) 0 0}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 0;height:48px}
+#back{width:36px;height:36px;border:none;background:rgba(255,255,255,.55);border-radius:50%;font-size:17px;color:var(--ink);visibility:hidden}
+#dots{display:flex;gap:6px}
+#dots i{width:6px;height:6px;border-radius:50%;background:rgba(27,26,25,.18);transition:.3s}
+#dots i.on{background:var(--ink);width:18px;border-radius:3px}
+.sp{width:36px}
+#head{text-align:center;padding:14px 24px 0}
+#q{font-size:26px;font-weight:600;letter-spacing:-.02em;margin:0}
+#sub{font-size:14px;color:var(--mute);margin:8px 0 0}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;touch-action:none;padding:4px 16px}
+#stage svg{width:min(100%,46dvh);height:auto;max-height:100%;touch-action:none}
+#ctl{padding:0 24px;min-height:96px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#foot{padding:12px 24px calc(18px + env(safe-area-inset-bottom))}
+#next{width:100%;height:56px;border:none;border-radius:999px;background:#0b0b0b;color:#fff;font-size:16px;font-weight:500;font-family:inherit}
+#next:active{transform:scale(.98)}
+/* slider */
+.sl{width:100%}
+.sl input{-webkit-appearance:none;appearance:none;width:100%;height:44px;border-radius:999px;background:var(--track,rgba(255,255,255,.6));outline:none;margin:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);border:none}
+.sl input::-moz-range-thumb{width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);border:none}
+.lb{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:0 6px;margin-top:6px}
+/* chips */
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chip{padding:12px 18px;border-radius:999px;border:none;background:rgba(255,255,255,.6);font-size:14px;color:var(--ink);font-family:inherit}
+.chip.on{background:var(--ink);color:#fff}
+input[type=text]{width:100%;height:50px;border:none;border-radius:16px;background:rgba(255,255,255,.7);padding:0 16px;font-size:16px;font-family:inherit;color:var(--ink);outline:none}
+/* done */
+#done{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;
+  background:linear-gradient(180deg,hsl(var(--h) 45% 96%),hsl(var(--h) 50% 84%))}
 #done.show{display:flex}
-#done svg{width:min(70vw,38dvh);height:auto}
-#done .nm{font-size:20px;letter-spacing:-.01em}
-#done .wk{font-size:12px;color:var(--mute)}
-#done .vec{font-size:12px;color:var(--mute);letter-spacing:.06em}
-#done .actions{width:min(100%,320px)}
+#done svg{width:min(72vw,40dvh);height:auto}
+#dnm{font-size:24px;font-weight:600;letter-spacing:-.02em}
+#dwk{font-size:14px;color:var(--mute)}
+#dvec{font-size:12px;color:var(--mute);letter-spacing:.05em}
+#done .row{display:flex;gap:10px;width:min(100%,340px);margin-top:12px}
+#done button{flex:1;height:52px;border-radius:999px;border:none;font-size:15px;font-family:inherit;background:rgba(255,255,255,.7);color:var(--ink)}
+#done button.m{background:#0b0b0b;color:#fff}
 </style>
 </head>
 <body>
-<header><h1>EMOTION MAKER</h1><span class="hint" id="hint">덩어리를 손으로 빚어보세요</span></header>
+<header><button id="back">←</button><div id="dots"></div><div class="sp"></div></header>
+<div id="head"><h1 id="q"></h1><p id="sub"></p></div>
 <div id="stage"><svg id="svg" viewBox="0 0 400 400"></svg></div>
-<div id="panel">
-  <div id="tabs"></div>
-  <div class="body" id="body"></div>
-</div>
+<div id="ctl"></div>
+<div id="foot"><button id="next">다음</button></div>
+
 <div id="done">
   <svg id="svg2" viewBox="0 0 400 400"></svg>
-  <div class="nm" id="dnm"></div>
-  <div class="wk" id="dwk"></div>
-  <div class="vec" id="dvec"></div>
-  <div class="actions"><button class="btn" id="again">다시 만들기</button><button class="btn main" id="close">닫기</button></div>
+  <div id="dnm"></div><div id="dwk"></div><div id="dvec"></div>
+  <div class="row"><button id="again">다시 만들기</button><button class="m" id="close">닫기</button></div>
 </div>
 
 <script>
-const N=10, R=110, C=200;
-const S={radii:Array(N).fill(1),eye:'dot',eyeGap:44,eyeSize:9,mouth:.5,mouthW:34,open:false,h:210,s:60,l:62,motion:'breathe',speed:1,name:'',work:''};
-const TABS=['형태','얼굴','색','움직임','완성'];
-let tab=0;
+const N=10,R=110,C=200;
+const S={tex:'jelly',radii:Array(N).fill(1),eye:'round',mouth:.5,open:false,h:210,s:62,l:62,motion:'breathe',speed:1,name:'',work:''};
+const STEPS=[
+  {q:'어떤 모양의 감정인가요?',s:'눌러서 빚어보세요'},
+  {q:'어떤 눈을 하고 있나요?',s:'하나 골라요'},
+  {q:'입은 어떤가요?',s:'밀어서 표정을 만들어요'},
+  {q:'무슨 색인가요?',s:'색을 움직여봐요'},
+  {q:'어떻게 움직이나요?',s:'하나 골라요'},
+  {q:'이 감정의 이름은?',s:'한 줄이면 충분해요'}
+];
+let step=0,look=[0,0],drag=false;
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-/* ---------- drawing ---------- */
+/* ---------- character ---------- */
 function blobPath(radii){
-  const p=radii.map((r,i)=>{const a=i/N*Math.PI*2-Math.PI/2;return[C+Math.cos(a)*R*r,C+Math.sin(a)*R*r+8]});
+  const p=radii.map((r,i)=>{
+    const a=i/N*Math.PI*2-Math.PI/2;
+    let x=Math.cos(a)*R*r,y=Math.sin(a)*R*r;
+    x*=1-.22*clamp(-y/R,0,1);              // 물방울: 위쪽이 좁게
+    return[C+x,C+y+10];
+  });
   let d=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
   for(let i=0;i<N;i++){
     const p0=p[(i-1+N)%N],p1=p[i],p2=p[(i+1)%N],p3=p[(i+2)%N];
-    const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6];
-    const c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
-    d+=`C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
   }
   return d+'Z';
 }
-function eyesSVG(dark){
-  const y=185,g=S.eyeGap,s=S.eyeSize,st=`stroke="${dark}" stroke-width="5" stroke-linecap="round" fill="none"`;
+function eyes(line,lid){
+  const y=192,g=46,r=26,ink=`hsl(${S.h} 45% 14%)`,white='#fffaf0';
+  const st=`stroke="${line}" stroke-width="4"`;
   const one=(cx,side)=>{
+    const pupil=`<g class="pu"><circle cx="${cx}" cy="${y+3}" r="8.5" fill="${ink}"/><circle cx="${cx+3}" cy="${y-1}" r="2.6" fill="#fff"/></g>`;
+    const ball=`<circle cx="${cx}" cy="${y}" r="${r}" fill="${white}" ${st}/>`;
+    const xo=cx-side*r*1.15,xi=cx+side*r*1.15;
     switch(S.eye){
-      case 'wide':return `<circle cx="${cx}" cy="${y}" r="${s*1.6}" fill="#fff"/><circle cx="${cx}" cy="${y}" r="${s*.8}" fill="${dark}"/>`;
-      case 'sleepy':return `<path d="M${cx-s*1.4} ${y} Q${cx} ${y+s*1.8} ${cx+s*1.4} ${y}" ${st}/>`;
-      case 'line':return `<line x1="${cx-s*1.4}" y1="${y}" x2="${cx+s*1.4}" y2="${y}" ${st}/>`;
-      case 'droop':return `<line x1="${cx-s*1.4*side}" y1="${y-s*.7}" x2="${cx+s*1.4*side}" y2="${y+s*.7}" ${st}/>`;
-      default:return `<circle cx="${cx}" cy="${y}" r="${s}" fill="${dark}"/>`;
+      case 'sleepy':return ball+pupil+`<path d="M${cx-r} ${y} A${r} ${r} 0 0 1 ${cx+r} ${y}Z" fill="${lid}" ${st}/>`;
+      case 'angry':return ball+pupil+`<line x1="${xo}" y1="${y-r*1.2}" x2="${xi}" y2="${y-r*.35}" stroke="${line}" stroke-width="9" stroke-linecap="round"/>`;
+      case 'worry':return ball+pupil+`<line x1="${xo}" y1="${y-r*.35}" x2="${xi}" y2="${y-r*1.2}" stroke="${line}" stroke-width="9" stroke-linecap="round"/>`;
+      case 'closed':return `<path d="M${cx-r} ${y-2} Q${cx} ${y+r*1.1} ${cx+r} ${y-2}" fill="none" stroke="${line}" stroke-width="6" stroke-linecap="round"/>`;
+      default:return ball+pupil;
     }
   };
   return one(C-g,1)+one(C+g,-1);
 }
-function mouthSVG(dark){
-  const w=S.mouthW,y=245,k=S.mouth;
-  if(S.open){return `<path d="M${C-w} ${y} Q${C} ${y+k*80} ${C+w} ${y} Z" fill="${dark}"/>`}
-  return `<path d="M${C-w} ${y} Q${C} ${y+k*50} ${C+w} ${y}" stroke="${dark}" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+function mouth(ink){
+  const w=24,y=256,k=S.mouth;
+  if(S.open)return `<path d="M${C-w} ${y} Q${C} ${y+k*70} ${C+w} ${y}Z" fill="${ink}"/>`;
+  return `<path d="M${C-w} ${y} Q${C} ${y+k*46} ${C+w} ${y}" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`;
 }
-function charSVG(uid){
-  const c1=`hsl(${S.h} ${S.s}% ${clamp(S.l+14,0,96)}%)`,c2=`hsl(${S.h} ${S.s}% ${S.l}%)`,c3=`hsl(${S.h} ${S.s}% ${clamp(S.l-12,6,90)}%)`;
-  const dark=`hsl(${S.h} 35% ${S.l>55?14:92}%)`;
-  return `<defs><radialGradient id="g${uid}" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="${c1}"/><stop offset=".6" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></radialGradient></defs>
-  <ellipse cx="${C}" cy="372" rx="${R*.7}" ry="9" fill="#000" opacity=".35"/>
-  <g class="mv"><path d="${blobPath(S.radii)}" fill="url(#g${uid})"/>${eyesSVG(dark)}${mouthSVG(dark)}</g>`;
+function charSVG(u){
+  const c1=`hsl(${S.h} ${S.s}% ${clamp(S.l+20,0,96)}%)`,c2=`hsl(${S.h} ${S.s}% ${S.l}%)`,c3=`hsl(${S.h} ${clamp(S.s+8,0,100)}% ${clamp(S.l-18,8,90)}%)`;
+  const line=`hsl(${S.h} 50% ${clamp(S.l-34,6,40)}%)`,lid=`hsl(${S.h} ${S.s}% ${clamp(S.l-10,8,90)}%)`,ink=`hsl(${S.h} 45% 14%)`;
+  return `<defs>
+   <radialGradient id="b${u}" cx="50%" cy="72%" r="75%"><stop offset="0" stop-color="${c1}"/><stop offset=".55" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></radialGradient>
+   <linearGradient id="h${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <ellipse cx="${C}" cy="372" rx="${R*.72}" ry="10" fill="hsl(${S.h} 50% 30%)" opacity=".28"/>
+  <g class="mv">
+    <path d="${blobPath(S.radii)}" fill="url(#b${u})" stroke="${c3}" stroke-opacity=".35" stroke-width="3"/>
+    <ellipse cx="146" cy="122" rx="46" ry="23" transform="rotate(-32 146 122)" fill="url(#h${u})"/>
+    <ellipse cx="206" cy="102" rx="9" ry="5" transform="rotate(-20 206 102)" fill="#fff" opacity=".7"/>
+    ${eyes(line,lid)}${mouth(ink)}
+  </g>`;
 }
 function render(){
   $('svg').innerHTML=charSVG('a');
+  document.body.style.setProperty('--h',S.h);
 }
 
-/* ---------- motion ---------- */
+/* ---------- motion & eyes following finger ---------- */
 function tick(t){
-  const sec=t/1000*S.speed;let tx=0,ty=0,rot=0,sc=1;
+  const s=t/1000*S.speed;let tx=0,ty=0,rot=0,sc=1;
   switch(S.motion){
-    case 'breathe':sc=1+.04*Math.sin(sec*2.2);break;
-    case 'float':ty=-10*Math.sin(sec*2);break;
-    case 'tremble':tx=(Math.random()-.5)*4*S.speed;ty=(Math.random()-.5)*4*S.speed;break;
-    case 'sway':rot=6*Math.sin(sec*1.8);break;
+    case 'breathe':sc=1+.04*Math.sin(s*2.2);break;
+    case 'float':ty=-10*Math.sin(s*2);break;
+    case 'tremble':tx=(Math.random()-.5)*4;ty=(Math.random()-.5)*4;break;
+    case 'sway':rot=6*Math.sin(s*1.8);break;
   }
   const tr=`translate(${tx} ${ty}) translate(${C} ${C}) rotate(${rot}) scale(${sc}) translate(${-C} ${-C})`;
   document.querySelectorAll('.mv').forEach(g=>g.setAttribute('transform',tr));
+  document.querySelectorAll('.pu').forEach(g=>g.setAttribute('transform',`translate(${look[0]*7} ${look[1]*6})`));
   requestAnimationFrame(tick);
 }
+addEventListener('pointermove',e=>{
+  const r=$('svg').getBoundingClientRect();
+  look=[clamp((e.clientX-(r.left+r.width/2))/(r.width/2),-1,1),clamp((e.clientY-(r.top+r.height/2))/(r.height/2),-1,1)];
+});
 
-/* ---------- shaping by hand ---------- */
-const svg=$('svg');let drag=false;
-function pt(e){const m=svg.getScreenCTM().inverse();const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return[p.x-C,p.y-C-8]}
+/* ---------- shaping ---------- */
+const svg=$('svg');
 function shape(e){
-  const [dx,dy]=pt(e);const ang=Math.atan2(dy,dx)+Math.PI/2,dist=Math.hypot(dx,dy);
+  const m=svg.getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);
+  const dx=p.x-C,dy=p.y-C-10,ang=Math.atan2(dy,dx)+Math.PI/2,dist=Math.hypot(dx,dy);
   const target=clamp(dist/R,.55,1.5);
   for(let i=0;i<N;i++){
-    const a=i/N*Math.PI*2;let da=Math.abs(((ang-a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
-    const w=Math.max(0,1-da/(Math.PI/3));
-    S.radii[i]+=(target-S.radii[i])*w*.5;
+    const a=i/N*Math.PI*2;
+    const da=Math.abs(((ang-a)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
+    S.radii[i]+=(target-S.radii[i])*Math.max(0,1-da/(Math.PI/3))*.5;
   }
   render();
 }
-svg.addEventListener('pointerdown',e=>{drag=true;svg.setPointerCapture(e.pointerId);shape(e);$('hint').textContent=''});
+svg.addEventListener('pointerdown',e=>{if(step!==0)return;drag=true;svg.setPointerCapture(e.pointerId);shape(e)});
 svg.addEventListener('pointermove',e=>{if(drag)shape(e)});
 ['pointerup','pointercancel'].forEach(n=>svg.addEventListener(n,()=>drag=false));
 
-/* ---------- panels ---------- */
-function slider(label,key,min,max,step,fmt){
-  return `<div class="row"><label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${S[key]}" data-k="${key}"></div>`;
+/* ---------- controls per step ---------- */
+const chips=(key,items)=>`<div class="chips">${items.map(([v,l])=>`<button class="chip ${S[key]===v?'on':''}" data-c="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+const hueTrack='linear-gradient(90deg,'+[0,40,80,120,160,200,240,280,320,360].map(h=>`hsl(${h} 70% 68%)`).join(',')+')';
+function ui(){
+  const st=STEPS[step];
+  $('q').textContent=st.q;$('sub').textContent=st.s;
+  $('dots').innerHTML=STEPS.map((_,i)=>`<i class="${i===step?'on':''}"></i>`).join('');
+  $('back').style.visibility=step?'visible':'hidden';
+  $('next').textContent=step===STEPS.length-1?'완성':'다음';
+  const c=$('ctl');
+  if(step===0)c.innerHTML=`<div class="chips"><button class="chip" id="mix">섞기</button><button class="chip" id="flat">처음 모양</button></div>`;
+  else if(step===1)c.innerHTML=chips('eye',[['round','동그란'],['sleepy','졸린'],['angry','화난'],['worry','걱정'],['closed','감은']]);
+  else if(step===2)c.innerHTML=`<div class="sl"><input type="range" id="mo" min="-1" max="1" step="0.05" value="${S.mouth}"><div class="lb"><span>슬픔</span><span>웃음</span></div></div>
+     <div class="chips"><button class="chip ${S.open?'on':''}" id="open">입 벌리기</button></div>`;
+  else if(step===3)c.innerHTML=`<div class="sl"><input type="range" id="hu" min="0" max="360" step="1" value="${S.h}" style="--track:${hueTrack}"></div>
+     <div class="chips"><button class="chip ${S.l>=62&&S.s<=62?'':''}" data-t="soft">맑게</button><button class="chip" data-t="base">기본</button><button class="chip" data-t="deep">깊게</button></div>`;
+  else if(step===4)c.innerHTML=chips('motion',[['none','가만히'],['breathe','숨쉬기'],['float','떠다니기'],['sway','흔들흔들'],['tremble','떨림']]);
+  else c.innerHTML=`<input type="text" id="nm" placeholder="예: 조용히 무거운 안도" maxlength="24" value="${S.name}"><input type="text" id="wk" placeholder="어떤 작품 앞에서? (선택)" value="${S.work}">`;
 }
-function chips(key,items){
-  return `<div class="chips">${items.map(([v,l])=>`<button class="chip ${S[key]===v?'on':''}" data-c="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
-}
-function panel(){
-  const b=$('body');
-  $('tabs').innerHTML=TABS.map((t,i)=>`<button class="${i===tab?'on':''}" data-t="${i}">${t}</button>`).join('');
-  if(tab===0){
-    b.innerHTML=`<div class="hint">화면의 덩어리를 눌러 늘리고 눌러서 빚어요. 마음에 안 들면 섞기.</div>
-    <div class="actions"><button class="btn" id="mix">섞기</button><button class="btn" id="flat">처음으로</button></div>`;
-  }else if(tab===1){
-    b.innerHTML=chips('eye',[['dot','동그란'],['wide','커다란'],['sleepy','감은'],['line','일자'],['droop','처진']])
-      +slider('눈 간격','eyeGap',24,70,1)+slider('눈 크기','eyeSize',5,16,1)
-      +slider('입','mouth',-1,1,.05)+`<div class="row"><label>입 폭</label><input type="range" min="14" max="60" step="1" value="${S.mouthW}" data-k="mouthW"><button class="chip ${S.open?'on':''}" id="open">열기</button></div>`;
-  }else if(tab===2){
-    b.innerHTML=slider('색','h',0,360,1)+slider('진하기','s',0,100,1)+slider('밝기','l',20,85,1);
-  }else if(tab===3){
-    b.innerHTML=chips('motion',[['none','가만히'],['breathe','숨쉬기'],['float','떠다니기'],['sway','흔들흔들'],['tremble','떨림']])+slider('빠르기','speed',.3,3,.1);
-  }else{
-    b.innerHTML=`<input type="text" id="work" placeholder="어떤 작품 앞에서 느꼈나요 (선택)" value="${S.work}">
-    <input type="text" id="name" placeholder="이 감정의 한 줄 이름" value="${S.name}" maxlength="24">
-    <div class="actions"><button class="btn main" id="finish">완성</button></div>`;
-  }
-}
-$('tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t!==undefined){tab=+t;panel()}});
-$('body').addEventListener('input',e=>{
-  const k=e.target.dataset.k;
-  if(k){S[k]=+e.target.value;render()}
-  if(e.target.id==='name')S.name=e.target.value;
-  if(e.target.id==='work')S.work=e.target.value;
+$('ctl').addEventListener('input',e=>{
+  if(e.target.id==='mo'){S.mouth=+e.target.value;render()}
+  if(e.target.id==='hu'){S.h=+e.target.value;render()}
+  if(e.target.id==='nm')S.name=e.target.value;
+  if(e.target.id==='wk')S.work=e.target.value;
 });
-$('body').addEventListener('click',e=>{
+$('ctl').addEventListener('click',e=>{
   const t=e.target;
-  if(t.dataset.c){S[t.dataset.c]=t.dataset.v;panel();render()}
+  if(t.dataset.c){S[t.dataset.c]=t.dataset.v;ui();render()}
+  if(t.dataset.t){const m={soft:[45,76],base:[62,62],deep:[80,44]}[t.dataset.t];S.s=m[0];S.l=m[1];render()}
   if(t.id==='open'){S.open=!S.open;t.classList.toggle('on',S.open);render()}
   if(t.id==='mix')mix();
   if(t.id==='flat'){S.radii=Array(N).fill(1);render()}
-  if(t.id==='finish')finish();
 });
 function mix(){
   S.radii=S.radii.map(()=>.75+Math.random()*.55);
-  S.h=Math.round(Math.random()*360);S.s=30+Math.round(Math.random()*60);S.l=40+Math.round(Math.random()*35);
-  S.eye=['dot','wide','sleepy','line','droop'][Math.floor(Math.random()*5)];
-  S.mouth=Math.random()*2-1;S.motion=['breathe','float','sway','tremble'][Math.floor(Math.random()*4)];
+  S.h=Math.round(Math.random()*360);
+  S.eye=['round','sleepy','angry','worry','closed'][Math.floor(Math.random()*5)];
+  S.mouth=Math.random()*2-1;
   render();
 }
+$('next').onclick=()=>{if(step<STEPS.length-1){step++;ui()}else finish()};
+$('back').onclick=()=>{if(step>0){step--;ui()}};
 
-/* ---------- finish & save ---------- */
+/* ---------- finish ---------- */
 function vector(){
-  const energy={none:0,breathe:.2,float:.4,sway:.6,tremble:1}[S.motion]*.6+clamp((S.speed-.3)/2.7,0,1)*.4;
-  const mood=clamp((S.mouth+1)/2*.6+(S.l-20)/65*.4,0,1);
-  return{mood:+mood.toFixed(2),energy:+energy.toFixed(2)};
+  const en={none:0,breathe:.2,float:.4,sway:.6,tremble:1}[S.motion];
+  return{mood:+clamp((S.mouth+1)/2*.6+(S.l-30)/55*.4,0,1).toFixed(2),energy:+en.toFixed(2)};
 }
 function finish(){
   const v=vector();
-  const rec={...S,radii:[...S.radii],vec:v,at:new Date().toISOString()};
-  try{const a=JSON.parse(localStorage.getItem('em_chars')||'[]');a.push(rec);localStorage.setItem('em_chars',JSON.stringify(a))}catch(e){}
+  try{const a=JSON.parse(localStorage.getItem('em_chars')||'[]');a.push({...S,radii:[...S.radii],vec:v,at:new Date().toISOString()});localStorage.setItem('em_chars',JSON.stringify(a))}catch(e){}
   $('svg2').innerHTML=charSVG('b');
   $('dnm').textContent=S.name||'이름 없는 감정';
   $('dwk').textContent=S.work||'';
@@ -203,12 +231,9 @@ function finish(){
   $('done').classList.add('show');
 }
 $('close').onclick=()=>$('done').classList.remove('show');
-$('again').onclick=()=>{
-  Object.assign(S,{radii:Array(N).fill(1),name:'',work:''});
-  $('done').classList.remove('show');tab=0;panel();render();
-};
+$('again').onclick=()=>{Object.assign(S,{radii:Array(N).fill(1),name:'',work:''});$('done').classList.remove('show');step=0;ui();render()};
 
-panel();render();requestAnimationFrame(tick);
+ui();render();requestAnimationFrame(tick);
 </script>
 </body>
 </html>
