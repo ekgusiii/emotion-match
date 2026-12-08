@@ -115,18 +115,76 @@ if(sb){
   sb.auth.getSession().then(async({data})=>{USER=data.session?data.session.user:null;await loadProf();
     if(USER&&pr().joined){await loadExh();if(EXH)startBeat()}
     if(USER&&localStorage.getItem('em_open_match'))enter()});
-  sb.auth.onAuthStateChange(async(ev,ses)=>{USER=ses?ses.user:null;if(ev==='SIGNED_IN'){await loadProf();if(localStorage.getItem('em_open_match'))enter()}if(ev==='SIGNED_OUT'){PROF=null}});
+  sb.auth.onAuthStateChange(async(ev,ses)=>{USER=ses?ses.user:null;if(ev==='SIGNED_IN'){await loadProf();if(localStorage.getItem('em_open_match'))enter()}if(ev==='SIGNED_OUT'){PROF=null;RQ=null;RU={};LK=null}});
 }
-function enter(){root.classList.add('show');stack=[];ctx={};V=!USER?'login':(PROF&&PROF.nickname?'live':'nick');if(V==='live')localStorage.removeItem('em_open_match');draw();toLive()}
+function enter(){root.classList.add('show');stack=[];ctx={};V=!USER?'login':(PROF&&PROF.nickname?'live':'nick');if(V==='live')localStorage.removeItem('em_open_match');draw();toLive();loadReq()}
 const clr=()=>{timers.forEach(clearTimeout);timers=[]};
 const go=(v,c={},push=true)=>{if(push)stack.push([V,ctx]);V=v;ctx=c;draw()};
 const back=()=>{clr();const p=stack.pop();if(!p){root.classList.remove('show');return}V=p[0];ctx=p[1];draw()};
-const U=id=>USERS.find(u=>u.id===id)||(LV&&LV.list.find(u=>u.id===id))||(DL&&DL.list.find(u=>u.id===id));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jq=x=>JSON.stringify(x).replace(/&/g,'&amp;').replace(/'/g,'&#39;');
+const U=id=>USERS.find(u=>u.id===id)||(LV&&LV.list.find(u=>u.id===id))||(DL&&DL.list.find(u=>u.id===id))||RU[id];
 const myRecs=()=>{try{return JSON.parse(localStorage.getItem('em_chars')||'[]')}catch(e){return[]}};
 const recObj=r=>({ov:r.ov||{},mv:(r.vec&&r.vec.motion)||null,v:r.vec?(r.vec.mood*2-1):0,a:r.asset||1,w:(r.vec&&r.vec.emotions)||{},int:r.vec?((r.vec.energy||0)+(r.vec.tension||0))/2:.5});
-const kwsOf=u=>(u.kws&&u.kws.length?u.kws:Object.keys(u.w)).map(k=>`<span class="tag">${k}</span>`).join('');
+const kwsOf=u=>(u.kws&&u.kws.length?u.kws:Object.keys(u.w)).map(k=>`<span class="tag">${esc(k)}</span>`).join('');
 const CV=(o,mode,px)=>{const ov=Object.assign(defaultOv(),o.ov||{});const m=o.mv||motionOf(o.w||{});const e=(o.int==null?.5:o.int);
-  return `<canvas data-cv data-id="${o.a}" data-mode="${mode}" data-ov='${JSON.stringify(ov)}' data-m='${JSON.stringify(m)}' data-en="${e}" data-mv="${o.v||0}" data-sp="${(.6+e*1.2).toFixed(2)}" data-fx="${autoFx(k=>(o.w||{})[k]||0)}" style="width:${px}"></canvas>`};
+  return `<canvas data-cv data-id="${+o.a||1}" data-mode="${mode}" data-ov='${jq(ov)}' data-m='${jq(m)}' data-en="${e}" data-mv="${o.v||0}" data-sp="${(.6+e*1.2).toFixed(2)}" data-fx="${autoFx(k=>(o.w||{})[k]||0)}" style="width:${px}"></canvas>`};
+
+// ================= 대화 신청 · 채팅 · 공감 (서버) =================
+// 로그인돼 있으면 서버(my_requests / my_matches / send_request / respond_request / send_message / card_likes)를 쓰고,
+// 로그인 전(체험용)이면 예전 가짜 흐름을 그대로 쓴다.
+const SRV=()=>!!(sb&&USER);
+let RQ=null,RU={},LK=null;
+const toR=r=>{const v=r.vec||{};return{id:r.other_user,real:true,name:esc(r.nickname||'익명'),cname:esc(r.char_name),a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:esc(r.work),text:esc(r.review||''),ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,kws:r.keywords||[],anon:!r.asset}};
+async function loadReq(){
+  if(!SRV())return false;
+  try{
+    const [a,b]=await Promise.all([sb.rpc('my_requests'),sb.rpc('my_matches')]);
+    if(a.error||b.error)return false;
+    const rq=a.data||[],mt=b.data||[];
+    const sig=JSON.stringify([rq.map(r=>r.request_id+r.status+(r.match_id||'')),mt.map(r=>r.match_id+(r.last_at||''))]);
+    const same=RQ&&RQ.sig===sig;
+    RU={};rq.forEach(r=>{RU[r.other_user]=toR(r)});mt.forEach(r=>{RU[r.other_user]=toR(r)});
+    RQ={rq,mt,sig,inc:rq.filter(r=>r.direction==='in'&&r.status==='pending')};
+    updBadge();return !same;
+  }catch(e){return false}
+}
+function updBadge(){
+  const bt=root.querySelector('.nav button[data-v="chat"]');if(!bt)return;
+  let u=bt.querySelector('u');const n=SRV()?(RQ?RQ.inc.length:0):INCOMING.filter(i=>!st.inc[i]).length;
+  if(!n){if(u)u.remove();return}
+  if(!u){u=document.createElement('u');bt.appendChild(u)}u.textContent=n;
+}
+const reqOf=id=>RQ?RQ.rq.find(r=>r.other_user===id):null;
+async function loadLikes(){if(!SRV()||LK)return;try{const {data}=await sb.from('card_likes').select('card_id');LK=new Set((data||[]).map(x=>x.card_id))}catch(e){LK=new Set()}}
+async function toggleLike(u){
+  await loadLikes();const had=LK.has(u.cid);
+  const {error}=had?await sb.from('card_likes').delete().eq('card_id',u.cid).eq('user_id',USER.id):await sb.from('card_likes').insert({user_id:USER.id,card_id:u.cid});
+  if(error)throw error;had?LK.delete(u.cid):LK.add(u.cid);
+}
+async function sendReq(u){
+  const {error}=await sb.rpc('send_request',{p_to_user:u.id,p_to_card:u.cid||null,p_from_card:pr().cid||myRec().card_id||null,p_message:null});
+  if(error)throw error;await loadReq();
+}
+const msgsHTML=()=>!ctx.loaded?'<p class="s">불러오는 중</p>':ctx.msgs.length?ctx.msgs.map(g=>`<div class="mg ${g.sender===(USER&&USER.id)?'mine':''}">${esc(g.body)}</div>`).join(''):'<p class="s">첫 메시지를 보내보세요</p>';
+async function loadMsgs(){
+  if(V!=='room'||!ctx.mid)return;const mid=ctx.mid;
+  const {data,error}=await sb.from('messages').select('id,sender,body,created_at').eq('match_id',mid).order('id').limit(500);
+  if(error||V!=='room'||ctx.mid!==mid)return;
+  const last=data.length?data[data.length-1].id:0,same=ctx.loaded&&ctx.lastId===last&&ctx.msgs.length===data.length;
+  ctx.msgs=data;ctx.lastId=last;ctx.loaded=true;
+  const ms=$('ms');if(!ms){draw();return}
+  if(!same){ms.innerHTML=msgsHTML();ms.scrollTop=ms.scrollHeight}
+}
+function openSrvRoom(mid){
+  const r=RQ&&RQ.mt.find(x=>x.match_id===mid);if(!r)return;
+  go('room',{mid,other:toR(r),msgs:[],loaded:false,lastId:0});loadMsgs();
+}
+setInterval(()=>{
+  if(document.hidden||!SRV()||!root.classList.contains('show'))return;
+  if(V==='room'&&ctx.mid)loadMsgs();else loadReq().then(ch=>{if(ch&&V==='reqs')draw()});
+},4000);
+root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ci'&&!e.isComposing){e.preventDefault();const b=root.querySelector('[data-a="send"]');if(b)b.click()}});
 
 // ================= LIVE: 공간 참여 · 구역 · 원형 배치 · 신호 =================
 const ZONES_MOCK=[{id:1,name:'입구'},{id:2,name:'중앙홀'},{id:3,name:'전시실'},{id:4,name:'로비'}];
@@ -190,9 +248,9 @@ async function setPres(patch){
 }
 // --- LIVE 조회
 const toU=r=>{
-  if(r.is_anonymous)return{id:r.user_id,real:true,anon:true,name:'익명',a:1,w:{},int:.5,work:null,text:'',ov:{},mv:null,v:0,zname:r.zone_name||'',zid:r.zone_id,accept:r.accepting_requests,meet:r.open_to_meet,hidden:true,kws:[]};
-  const v=r.vec||{};return{id:r.user_id,real:true,name:r.nickname||r.char_name||'이름 없음',cname:r.char_name,a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:r.work,artist:r.artist,text:r.review||'',ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,zname:r.zone_name||'',zid:r.zone_id,accept:r.accepting_requests,meet:r.open_to_meet,hidden:!r.review,kws:r.keywords||[]}};
-const toD=r=>{const v=r.vec||{};return{id:r.user_id,real:true,name:r.nickname||r.char_name||'이름 없음',cname:r.char_name,a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:r.work,artist:r.artist,text:r.review||'',ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,kws:r.keywords||[],at:r.visited_at}};
+  if(r.is_anonymous)return{id:r.user_id,real:true,anon:true,name:'익명',a:1,w:{},int:.5,work:null,text:'',ov:{},mv:null,v:0,zname:esc(r.zone_name||''),zid:r.zone_id,accept:r.accepting_requests,meet:r.open_to_meet,hidden:true,kws:[]};
+  const v=r.vec||{};return{id:r.user_id,cid:r.card_id,real:true,name:esc(r.nickname||r.char_name||'이름 없음'),cname:esc(r.char_name),a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:esc(r.work),artist:esc(r.artist),text:esc(r.review||''),ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,zname:esc(r.zone_name||''),zid:r.zone_id,accept:r.accepting_requests,meet:r.open_to_meet,hidden:!r.review,kws:r.keywords||[]}};
+const toD=r=>{const v=r.vec||{};return{id:r.user_id,cid:r.card_id,real:true,name:esc(r.nickname||r.char_name||'이름 없음'),cname:esc(r.char_name),a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:esc(r.work),artist:esc(r.artist),text:esc(r.review||''),ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,kws:r.keywords||[],at:r.visited_at}};
 async function loadD(){
   if(V!=='disc')return;
   await loadExh();
@@ -236,7 +294,7 @@ const sheetHTML=(m)=>{
   return`<div class="sheet"><div style="display:flex;gap:12px;align-items:center">${CV(u,'lite','64px')}<div style="flex:1;min-width:0"><b>${u.name}</b>${u.cname?` <span class="tag">${u.cname}</span>`:''}<div class="row" style="gap:4px;margin-top:4px">${kwsOf(u)}</div></div></div>
   <p>${u.text?u.text:'<span style="color:var(--mute)">감상은 비공개예요</span>'}</p>
   <div class="row" style="align-items:center"><span class="tag">${u.zname||'구역 미공개'}</span>${u.demo?'<span class="tag">체험용</span>':''}${u.accept===false?'<span class="tag">대화 신청 받지 않음</span>':''}</div>
-  <div class="row"><button class="chip" data-a="orbno">닫기</button>${u.demo?`<button class="chip on" data-a="user" data-v="${u.id}">자세히 · 대화 신청</button>`:'<span class="s" style="margin:0;align-self:center">대화 신청은 곧 열려요</span>'}</div></div>`;
+  <div class="row"><button class="chip" data-a="orbno">닫기</button><button class="chip on" data-a="user" data-v="${u.id}">자세히 · 대화 신청</button></div></div>`;
 };
 const liveHTML=(m)=>{
   const p=pr(),L=LV;
@@ -274,7 +332,7 @@ const dbgHTML=()=>{
 
 // 하단 내비: LIVE / 대화 / MY. tab 을 주면 최상위 화면(뒤로가기 없음 + 하단 내비), 안 주면 하위 화면(뒤로가기)
 const NAV=[['live','LIVE'],['chat','대화'],['my','MY']];
-const navHTML=t=>{const n=INCOMING.filter(i=>!st.inc[i]).length;return`<nav class="nav">${NAV.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}">${l}${k==='chat'&&n?`<u>${n}</u>`:''}</button>`).join('')}</nav>`};
+const navHTML=t=>{const n=SRV()?(RQ?RQ.inc.length:0):INCOMING.filter(i=>!st.inc[i]).length;return`<nav class="nav">${NAV.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}">${l}${k==='chat'&&n?`<u>${n}</u>`:''}</button>`).join('')}</nav>`};
 const segHTML=x=>`<div class="segw"><div class="seg"><button class="${x==='live'?'on':''}" data-a="seg" data-v="live">LIVE MATCHING</button><button class="${x==='disc'?'on':''}" data-a="seg" data-v="disc">DISCOVER</button></div></div>`;
 const shell=(title,body,nd,tab,sub)=>`<div class="hd">${tab?'<span style="width:36px"></span>':'<button class="bk" data-a="back">←</button>'}<b>${title}</b></div>${tab==='live'?segHTML(sub):''}${nd?'':'<div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요. 실제 사용자가 아니에요.</div>'}<div class="bd${tab?' wn':''}">${body}</div>${tab?navHTML(tab):''}`;
 const toLive=()=>{if(V==='live')loadExh().then(()=>{if(V==='live')draw()})};
@@ -325,12 +383,34 @@ function draw(){
     const head=DL.demo?'아직 이 공간의 실제 감상이 없어요 · 체험용 사람들이에요':`${EXH&&EXH.title?EXH.title:'이 공간'}을 다녀간 사람들의 감상이에요 · 비슷한 순서`;
     root.innerHTML=shell('LIVE',`<p class="s">${head}</p><div class="grid">${l.map(([u,s])=>`<button class="u" data-a="user" data-v="${u.id}">${CV(u,"lite","100%")}<b>${u.name}</b><div>${kwsOf(u)}</div><span class="pc">${s}%</span></button>`).join('')}</div>
     <details class="card"><summary style="font-size:13px;color:var(--mute)">체험용 점수가 뭐예요?</summary><p class="s" style="text-align:left;margin-top:8px">${SIM_NOTE}</p></details>`,false,'live','disc');
+  }else if(V==='user'&&U(ctx.id)&&U(ctx.id).real){
+    const u=U(ctx.id),s=Object.keys(u.w).length?sim(m,u):null,liked=!!(LK&&u.cid&&LK.has(u.cid)),q=reqOf(u.id);
+    if(!LK&&u.cid)loadLikes().then(()=>{if(V==='user'&&ctx.id===u.id)draw()});
+    const bt=(t,x='',dis)=>`<button class="btn" style="flex:2" ${x} ${dis?'disabled':''}>${t}</button>`;
+    let act;
+    if(q&&q.status==='accepted'&&q.match_id)act=bt('대화 열기',`data-a="mroom" data-v="${q.match_id}"`);
+    else if(q&&q.direction==='in'&&q.status==='pending')act=bt('받은 신청 보기','data-a="tab" data-v="chat"');
+    else if(q&&q.direction==='out'&&q.status==='pending')act=bt('신청을 보냈어요','',1);
+    else if(q&&q.direction==='out'&&q.status==='declined'&&Date.now()-new Date(q.created_at)<7*864e5)act=bt('지금은 신청할 수 없어요','',1);
+    else if(u.accept===false)act=bt('대화 신청을 받지 않아요','',1);
+    else act=bt('대화 신청','data-a="ask"');
+    root.innerHTML=shell(u.name,`<div class="me">${CV(u,"full","min(46vw,200px)")}<b>${u.name}</b><div class="row" style="justify-content:center">${kwsOf(u)}</div>${s!=null?`<span class="pc">${s}% 비슷해요 · 체험용 점수</span>`:''}</div>
+    <div class="card"><span>${u.work?'인상 깊었던 작품 · '+u.work:'남긴 마음'}</span><b style="font-weight:500;line-height:1.5">${u.text||'<span style="color:var(--mute)">감상은 비공개예요</span>'}</b></div>
+    <div class="row">${u.cid?`<button class="btn g" style="flex:1" data-a="like">${liked?'♥ 공감했어요':'♡ 공감'}</button>`:''}${act}</div>
+    <p class="s" id="lmsg">${ctx.msg||'상대가 수락하기 전에는 대화가 열리지 않고, 개인정보는 보이지 않아요.'}</p>`,true);
   }else if(V==='user'){
-    const u=U(ctx.id),s=sim(m,u),liked=st.liked.includes(u.id),sent=st.sent[u.id];
+    const u=U(ctx.id);if(!u){back();return}const s=sim(m,u),liked=st.liked.includes(u.id),sent=st.sent[u.id];
     root.innerHTML=shell(u.name,`<div class="me">${CV(u,"full","min(46vw,200px)")}<b>${u.name}</b><div class="row" style="justify-content:center">${kwsOf(u)}</div><span class="pc">${s}% 비슷해요 · 체험용 점수</span></div>
     <div class="card"><span>${u.work?'인상 깊었던 작품 · '+u.work:'남긴 마음'}</span><b style="font-weight:500;line-height:1.5">${u.text}</b></div>
     <div class="row"><button class="btn g" style="flex:1" data-a="like">${liked?'♥ 공감했어요':'♡ 공감'}</button><button class="btn" style="flex:2" data-a="ask" ${sent?'disabled':''}>${sent?'신청을 보냈어요':'대화 신청'}</button></div>
     <p class="s">상대가 수락하기 전에는 대화가 열리지 않고, 개인정보는 보이지 않아요.</p>`);
+  }else if(V==='reqs'&&SRV()){
+    if(!RQ){loadReq().then(()=>{if(V==='reqs')draw()});root.innerHTML=shell('대화','<h2>불러오는 중</h2><div class="pulse"></div>',true,'chat');return}
+    const card=(r,u,extra)=>`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","52px")}<div style="flex:1"><b>${u.name}</b>${Object.keys(u.w).length?`<br><span>${sim(m,u)}% 비슷해요</span>`:''}</div></div>${u.text?`<span>${u.text}</span>`:''}${r.message?`<span>"${esc(r.message)}"</span>`:''}${extra}</div>`;
+    const acc=RQ.mt.map(r=>{const u=toR(r);return`<button class="card" data-a="mroom" data-v="${r.match_id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b><br><span>${r.last_body?esc(r.last_body.slice(0,30)):'대화 열기'}</span></div></div></button>`}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
+    const inc=RQ.inc.map(r=>card(r,toR(r),`<div class="row"><button class="chip" data-a="srvdeny" data-v="${r.request_id}">거절</button><button class="chip on" data-a="srvacc" data-v="${r.request_id}">수락</button></div>`)).join('')||'<p class="s">받은 신청이 없어요</p>';
+    const snt=RQ.rq.filter(r=>r.direction==='out'&&r.status==='pending').map(r=>card(r,toR(r),`<span>답을 기다리는 중</span><div class="row"><button class="chip" data-a="srvcancel" data-v="${r.request_id}">신청 취소</button></div>`)).join('')||'<p class="s">보낸 신청이 없어요</p>';
+    root.innerHTML=shell('대화',`<div class="sec">대화</div>${acc}<div class="sec">받은 신청</div>${inc}<div class="sec">보낸 신청</div>${snt}<p class="s" id="lmsg">${ctx.msg||''}</p>`,true,'chat');
   }else if(V==='reqs'){
     const inc=INCOMING.map(U).map(u=>{const x=st.inc[u.id];return`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","52px")}<div style="flex:1"><b>${u.name}</b><br><span>${sim(m,u)}% 비슷해요</span></div></div>
       <span>${u.text}</span>${x?`<span>${x==='ok'?'수락했어요':'거절했어요'}</span>`:`<div class="row"><button class="chip" data-a="deny" data-v="${u.id}">거절</button><button class="chip on" data-a="accept" data-v="${u.id}">수락</button></div>`}</div>`}).join('');
@@ -352,6 +432,12 @@ function draw(){
     <p class="s" id="lmsg">${ctx.msg||''}</p>
     <div class="sec">계정</div>
     <div class="row"><span class="tag">로그인됨${USER&&USER.email?' · '+USER.email:''}</span><button class="chip" data-a="logout">로그아웃</button></div>`,true,'my');
+  }else if(V==='room'&&ctx.mid){
+    root.innerHTML=shell(ctx.other.name,`<div class="mem">${CV(ctx.other,"lite","56px")}${CV(m,"lite","56px")}</div>
+    <div class="msgs" id="ms">${msgsHTML()}</div>
+    <div class="row"><input type="text" id="ci" placeholder="메시지" maxlength="1000" autocomplete="off" style="flex:1"><button class="chip on" data-a="send">보내기</button></div>
+    <p class="s" id="lmsg">${ctx.msg||''}</p>`,true);
+    const ms=$('ms');if(ms)ms.scrollTop=ms.scrollHeight;
   }else if(V==='room'){
     const mem=ctx.mem.map(U);
     root.innerHTML=shell(ctx.mem.length>1?'그룹 대화':mem[0].name,`<div class="mem">${mem.map(u=>CV(u,"lite","56px")).join('')}${CV(m,"lite","56px")}</div>
@@ -376,7 +462,7 @@ root.addEventListener('click',e=>{
   if(a==='chmail'){ctx.otp=null;ctx.msg='';draw();return}
   if(a==='verify'){doVerify();return}
   if(a==='nickok'){const n=$('nk').value.trim();if(!n)return;const fm=ctx.fromMy;sb.from('profiles').upsert({id:USER.id,nickname:n}).then(({error})=>{if(error){$('lmsg').textContent='저장하지 못했어요: '+error.message;return}PROF={nickname:n};localStorage.removeItem('em_open_match');stack=[];ctx={};V=fm?'my':'live';draw();toLive()});return}
-  if(a==='logout'){sb.auth.signOut().then(()=>{USER=null;PROF=null;localStorage.removeItem('em_open_match');root.classList.remove('show')});return}
+  if(a==='logout'){sb.auth.signOut().then(()=>{USER=null;PROF=null;RQ=null;RU={};LK=null;localStorage.removeItem('em_open_match');root.classList.remove('show')});return}
   if(a==='back')back();else if(a==='close'){root.classList.remove('show')}
   else if(a==='tab'){const to=v==='live'?'live':v==='chat'?'reqs':'my';if(to==='live'&&(V==='live'||V==='disc'))return;if(to===V)return;clr();stack=[];ctx={};V=to;draw();toLive()}
   else if(a==='seg'){if(v===V)return;clr();stack=[];V=v;if(v==='disc')DL=null;draw();toLive()}
@@ -400,11 +486,19 @@ root.addEventListener('click',e=>{
   else if(a==='dbgsrv'){(async()=>{try{const {data,error}=await sb.from('presence').select('last_seen,left_at,share_location,zone_id').eq('user_id',USER.id).eq('venue_id',EXH.id).maybeSingle();ctx.srv=error?error.message:data?`last_seen ${hms(data.last_seen)} · left_at ${data.left_at?hms(data.left_at):'없음'} · 공유 ${data.share_location?'켬':'끔'}`:'기록 없음'}catch(e){ctx.srv='확인할 수 없어요'}draw()})()}
   else if(a==='grproom')openRoom(ctx.grp.map(g=>g[0].id));
   else if(a==='user')go('user',{id:v});
+  else if(a==='like'&&U(ctx.id)&&U(ctx.id).real){const u=U(ctx.id);toggleLike(u).then(()=>draw()).catch(er=>{ctx.msg='공감하지 못했어요: '+(er.message||er);draw()})}
   else if(a==='like'){const i=st.liked.indexOf(ctx.id);i<0?st.liked.push(ctx.id):st.liked.splice(i,1);save();draw()}
+  else if(a==='ask'&&U(ctx.id)&&U(ctx.id).real){b.disabled=true;ctx.msg='';sendReq(U(ctx.id)).then(()=>draw()).catch(er=>{ctx.msg=er.message||String(er);draw()})}
+  else if(a==='srvacc'){b.disabled=true;sb.rpc('respond_request',{p_request:v,p_accept:true}).then(async({data,error})=>{if(error)throw error;await loadReq();if(data)openSrvRoom(data);else draw()}).catch(er=>{ctx.msg=er.message||String(er);draw()})}
+  else if(a==='srvdeny'){b.disabled=true;sb.rpc('respond_request',{p_request:v,p_accept:false}).then(async({error})=>{if(error)throw error;await loadReq();draw()}).catch(er=>{ctx.msg=er.message||String(er);draw()})}
+  else if(a==='srvcancel'){b.disabled=true;sb.rpc('cancel_request',{p_request:v}).then(async({error})=>{if(error)throw error;await loadReq();draw()}).catch(er=>{ctx.msg=er.message||String(er);draw()})}
+  else if(a==='mroom')openSrvRoom(v);
   else if(a==='ask'){st.sent[ctx.id]='wait';save();draw();const id=ctx.id;timers.push(setTimeout(()=>{st.sent[id]='ok';save();if(V==='user'||V==='reqs')draw()},3500))}
   else if(a==='accept'){st.inc[v]='ok';save();openRoom([v])}
   else if(a==='deny'){st.inc[v]='no';save();draw()}
   else if(a==='room1')openRoom([v]);
+  else if(a==='send'&&ctx.mid){const i=$('ci'),t=i.value.trim();if(!t||ctx.sending)return;ctx.sending=1;
+    sb.rpc('send_message',{p_match:ctx.mid,p_body:t}).then(({error})=>{ctx.sending=0;if(error)throw error;i.value='';ctx.msg='';return loadMsgs()}).catch(er=>{ctx.sending=0;ctx.msg=er.message||String(er);const l=$('lmsg');if(l)l.textContent=ctx.msg})}
   else if(a==='send'){const i=$('ci'),t=i.value.trim();if(!t)return;ctx.msgs.push({me:1,t});const mem=ctx.mem.map(U),u=mem[ctx.msgs.length%mem.length];draw();
     timers.push(setTimeout(()=>{if(V==='room'){ctx.msgs.push({n:u.name,t:reply(u,t)});draw()}},1200))}
   else if(a==='meet')go('meet',{mem:ctx.mem});
