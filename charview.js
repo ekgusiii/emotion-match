@@ -1,5 +1,5 @@
 // 캐릭터 표현 공통 모듈: EMOTION MAKER, MATCH 카드, DISCOVER 상세가 같은 코드로 같은 캐릭터를 그린다.
-export const V='1796751458';
+export const V='1796752827';
 export const CUT={"1":{"w":423,"h":430,"eyes":[{"s":[207,226,34,37,0],"lid":null,"p":[226.1,217.1,14.4,18.9,156.3],"f":"eye_1_0.png","sx":203,"sy":194},{"s":[308,202,31,34,0],"lid":null,"p":[314.0,194.6,10.1,19.8,153.2],"f":"eye_1_1.png","sx":290,"sy":170}]},"2":{"w":435,"h":409,"eyes":[]},"3":{"w":426,"h":428,"eyes":[{"s":[213.7,188.3,23,28.7,103.2],"lid":null,"p":[199.9,188.2,11.6,12.2,5.0],"f":"eye_3_0.png","sx":182,"sy":171},{"s":[277.9,172,23.9,27.8,120.4],"lid":null,"p":[262.8,169.3,11.4,11.8,174.9],"f":"eye_3_1.png","sx":246,"sy":153}]},"4":{"w":442,"h":394,"eyes":[{"s":[252,172,38,27,0],"lid":146,"p":[273.0,154.2,11.2,15.5,77.9],"f":"eye_4_0.png","sx":253,"sy":134},{"s":[345,168,33,26,0],"lid":146,"p":[352.7,151.6,9.9,14.6,80.9],"f":"eye_4_1.png","sx":333,"sy":132}]},"5":{"w":444,"h":422,"eyes":[]},"6":{"w":447,"h":420,"eyes":[{"s":[173,123,34,25,0],"lid":100,"p":[148.9,109.2,10.9,13.3,4.7],"f":"eye_6_0.png","sx":130,"sy":91},{"s":[270,136,38,24,0],"lid":115,"p":[237.8,122.8,13.7,18.7,104.0],"f":"eye_6_1.png","sx":214,"sy":99}]}};
 const IM={};export const loadImg=u=>IM[u]||(IM[u]=Object.assign(new Image(),{src:u}));
 export const srcOf=id=>`assets/cut/char_0${id}.png?v=${V}`;
@@ -265,7 +265,7 @@ export function mountAll(root){
     let ov={},m=null;try{ov=JSON.parse(cv.dataset.ov||'{}')}catch(e){}try{m=JSON.parse(cv.dataset.m||'null')}catch(e){}
     const id=+cv.dataset.id,spec={id,ov:Object.assign(defaultOv(),ov),m:Object.assign({tremble:0,sway:.3,sink:0,spin:0,pulse:0,fade:0,bounce:0,tilt:0},m||{}),speed:+cv.dataset.sp||1,a:+cv.dataset.en||.5,v:+cv.dataset.mv||0};
     const nf=cv.dataset.fx;if(nf&&NEWFX.includes(nf)&&ov.fx!=='none')spec.fxa=nf;
-    const lay=(ov.fx!=null?NEWFX.includes(ov.fx):!!spec.fxa)?makeLayers(cv):null;
+    const lay=(cv.dataset.mode==='full'&&(ov.fx!=null?NEWFX.includes(ov.fx):!!spec.fxa))?makeLayers(cv):null;
     spec.h=+cv.dataset.h||270;
     const view=mount(cv,spec,{layers:lay,mode:cv.dataset.mode||'lite',interactive:cv.dataset.mode==='full'||cv.dataset.tap==='1'});
     // 목록 카드는 정지 화면에서는 호흡·부유 없이 가만히 둔다

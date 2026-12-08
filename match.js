@@ -1,10 +1,10 @@
 /* EMOTION MATCH — 체험용 모의 매칭 (서버 없음)
    - 다른 사용자는 모두 테스트용 가짜 데이터이며 화면마다 '체험용'으로 표시한다.
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
-import {mountAll,motionOf,defaultOv,autoFx} from './charview.js?v=1796751458';
+import {mountAll,motionOf,defaultOv,autoFx} from './charview.js?v=1796752827';
 const $=id=>document.getElementById(id);
 const KEY='em_match';
-const IMG=n=>`assets/cut/char_0${n}.png?v=1796751458`;
+const IMG=n=>`assets/cut/char_0${n}.png?v=1796752827`;
 const NAMES={1:'솜뭉치',2:'젤리별',3:'이끼덩이',4:'비구름',5:'별불꽃',6:'똬리'};
 const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 // 테스트용 사용자 (실제 사람이 아님)
@@ -81,6 +81,20 @@ const css=document.createElement('style');css.textContent=`
 #mt .mem{display:flex;gap:8px;justify-content:center}#mt .mem canvas{aspect-ratio:1;flex:none}
 #mt .pulse{width:90px;height:90px;border-radius:50%;margin:10px auto;background:radial-gradient(circle,#c9b6ff,rgba(201,182,255,0));animation:pl 1.6s ease-in-out infinite}
 @keyframes pl{50%{transform:scale(1.5);opacity:.4}}
+#mt .lvh{text-align:center}#mt .lvh b{display:block;font-size:17px;font-weight:600}#mt .lvh span{font-size:13px;color:var(--mute)}
+#mt .orb{position:relative;width:min(100%,460px);aspect-ratio:1;margin:2px auto;flex:none}
+#mt .orb i{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(27,26,25,.07);transform:translate(-50%,-50%);pointer-events:none}
+#mt .orb .zl{position:absolute;font-size:10px;color:rgba(27,26,25,.38);transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+#mt .orb .meo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:27%}
+#mt .orb .meo.hid{opacity:.5}#mt .orb .meo.hid::after{content:'';position:absolute;inset:-6%;border-radius:50%;border:1.5px dashed rgba(27,26,25,.25);pointer-events:none}
+#mt .orbu{position:absolute;border:none;background:none;padding:0;transform:translate(-50%,-50%);animation:drift 7s ease-in-out infinite;color:var(--ink);font-family:inherit}
+#mt .orbu em{position:absolute;top:92%;left:50%;transform:translateX(-50%);font-size:10px;font-style:normal;white-space:nowrap;color:var(--mute)}
+@keyframes drift{50%{transform:translate(calc(-50% + 4px),calc(-50% - 7px))}}
+@media (prefers-reduced-motion:reduce){#mt .orbu{animation:none}}
+#mt .sw small{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+#mt .sheet{background:rgba(255,255,255,.92);border-radius:24px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:8px;flex:none}
+#mt .sheet p{margin:0;font-size:14px;line-height:1.5}
+#mt .dbg{font-size:12px;font-family:ui-monospace,monospace;background:rgba(255,255,255,.7);border-radius:16px;padding:12px;line-height:1.7;white-space:pre-wrap;word-break:break-all}
 `;
 document.head.appendChild(css);
 const root=document.createElement('div');root.id='mt';document.body.appendChild(root);new MutationObserver(()=>mountAll(root)).observe(root,{childList:true});
@@ -92,6 +106,7 @@ async function loadProf(){
 }
 if(sb){
   sb.auth.getSession().then(async({data})=>{USER=data.session?data.session.user:null;await loadProf();
+    if(USER&&pr().joined){await loadExh();if(EXH)startBeat()}
     if(USER&&localStorage.getItem('em_open_match'))enter()});
   sb.auth.onAuthStateChange(async(ev,ses)=>{USER=ses?ses.user:null;if(ev==='SIGNED_IN'){await loadProf();if(localStorage.getItem('em_open_match'))enter()}if(ev==='SIGNED_OUT'){PROF=null}});
 }
@@ -103,7 +118,121 @@ const U=id=>USERS.find(u=>u.id===id);
 const kwsOf=u=>Object.keys(u.w).map(k=>`<span class="tag">${k}</span>`).join('');
 const CV=(o,mode,px)=>{const ov=Object.assign(defaultOv(),o.ov||{});const m=o.mv||motionOf(o.w||{});const e=(o.int==null?.5:o.int);
   return `<canvas data-cv data-id="${o.a}" data-mode="${mode}" data-ov='${JSON.stringify(ov)}' data-m='${JSON.stringify(m)}' data-en="${e}" data-mv="${o.v||0}" data-sp="${(.6+e*1.2).toFixed(2)}" data-fx="${autoFx(k=>(o.w||{})[k]||0)}" style="width:${px}"></canvas>`};
-const shell=(title,body)=>`<div class="hd"><button class="bk" data-a="back">←</button><b>${title}</b></div><div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요. 실제 사용자가 아니에요.</div><div class="bd">${body}</div>`;
+
+// ================= LIVE: 전시 참여 · 구역 · 원형 배치 · 신호 =================
+const ZONES_MOCK=[{id:1,name:'입구'},{id:2,name:'중앙홀'},{id:3,name:'전시실'},{id:4,name:'로비'}];
+let EXH=null,ZONES=ZONES_MOCK,LV=null,beatT=0;
+const PR0={joined:false,zone:null,share:false,accept:true,meet:false,pub:true};
+const pr=()=>Object.assign({},PR0,st.pr||{});
+const myRec=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('em_chars')||'[]')}catch(e){}return a[a.length-1]||{}};
+async function loadExh(){
+  if(!sb||EXH!==null)return;
+  try{const {data:e}=await sb.from('exhibitions').select('id,title').eq('active',true).order('id').limit(1).maybeSingle();
+    if(e){EXH=e;const {data:z}=await sb.from('zones').select('id,name').eq('exhibition_id',e.id).eq('active',true).order('sort');if(z&&z.length)ZONES=z}else EXH=false}catch(_){EXH=false}
+}
+// --- 신호 기록 (실기기 점검용)
+const BL_KEY='em_beatlog';
+const blog=(k,m='')=>{try{const a=JSON.parse(localStorage.getItem(BL_KEY)||'[]');a.push({t:Date.now(),k,m});localStorage.setItem(BL_KEY,JSON.stringify(a.slice(-80)))}catch(e){}};
+async function beat(why){
+  if(!sb||!USER||!EXH)return;
+  try{const {error}=await sb.rpc('presence_beat',{p_exh:EXH.id});blog(error?'err':'beat',error?error.message:why)}catch(e){blog('err',String(e))}
+}
+function stopBeat(){clearInterval(beatT);beatT=0}
+function startBeat(){stopBeat();beat('start');beatT=setInterval(()=>beat('tick'),60000)}
+document.addEventListener('visibilitychange',()=>{if(!pr().joined)return;if(document.hidden)blog('hidden');else{blog('visible');beat('visible');if(V==='live')poll()}});
+addEventListener('online',()=>{if(pr().joined){blog('online');beat('online')}});
+// --- 참여 / 종료
+async function doJoin(){
+  const p=Object.assign(pr(),ctx.jp||{},{zone:ctx.jz!==undefined?ctx.jz:pr().zone}),r=myRec();
+  if(sb&&USER&&EXH){
+    const row={user_id:USER.id,exhibition_id:EXH.id,work:st.rev?st.rev.work:null,review:st.rev?st.rev.text:null,keywords:r.kws||[],asset:r.asset,vec:r.vec,ov:r.ov||{},name:r.name,is_public:p.pub};
+    let cid;const {data:ex}=await sb.from('cards').select('id').eq('user_id',USER.id).eq('exhibition_id',EXH.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(ex){cid=ex.id;const {error}=await sb.from('cards').update(row).eq('id',cid);if(error)throw error}
+    else{const {data:nc,error}=await sb.from('cards').insert(row).select('id').single();if(error)throw error;cid=nc.id}
+    const {error}=await sb.rpc('presence_join',{p_exh:EXH.id,p_zone:p.zone,p_card:cid,p_share:p.share,p_accept:p.accept,p_meet:p.meet});if(error)throw error;
+    p.cid=cid;blog('join',p.share?'공유 켬':'공유 끔');
+  }
+  p.joined=true;st.pr=p;save();if(sb&&USER&&EXH)startBeat();
+}
+async function setPres(patch){
+  st.pr=Object.assign(pr(),{},patch.local||{});save();
+  if(sb&&USER&&EXH&&patch.db){const {error}=await sb.from('presence').update(patch.db).eq('user_id',USER.id).eq('exhibition_id',EXH.id);if(error)throw error}
+}
+// --- LIVE 조회
+const toU=r=>{const v=r.vec||{};return{id:r.user_id,real:true,name:r.nickname||r.char_name||'이름 없음',cname:r.char_name,a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:r.work,text:r.review||'',ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,zname:r.zone_name||'',zid:r.zone_id,accept:r.accepting_requests,meet:r.open_to_meet,hidden:!r.review}};
+async function poll(){
+  if(V!=='live'||!pr().joined)return;
+  let list=[],count=0;
+  if(sb&&USER&&EXH){try{const [a,b]=await Promise.all([sb.rpc('live_now',{p_exh:EXH.id}),sb.rpc('live_count',{p_exh:EXH.id})]);
+    if(a.data)list=a.data.map(toU);count=b.data||0}catch(e){}}
+  const demo=!list.length;
+  if(demo)list=USERS.filter(u=>u.live).slice(0,8).map((u,i)=>Object.assign({demo:true,zid:ZONES[i%ZONES.length].id,zname:ZONES[i%ZONES.length].name},u));
+  const sig=list.map(u=>u.id+'/'+u.zid).join()+'|'+count+'|'+demo;
+  if(LV&&LV.sig===sig)return;
+  LV={list,count,demo,sig};if(V==='live')draw();
+}
+setInterval(()=>{if(!document.hidden)poll()},10000);
+// --- 원형 배치: 거리 = 감정 유사도, 각도 = 구역 부채꼴 (지도·GPS 아님). 평면도로 바꿀 땐 이 함수만 교체
+const hz=k=>{let h=2166136261;for(const c of String(k)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return((h>>>0)%10000)/10000};
+function layout(list,m){
+  const zs=ZONES.map(z=>z.id),N=zs.length+1,sw=Math.PI*2/N,mz=pr().zone;
+  const P=list.slice(0,14).map(u=>{const sc=sim(m,u),zi=u.zid==null?zs.length:Math.max(0,zs.indexOf(u.zid));
+    let r=.36+.4*Math.min(1,Math.max(0,(100-sc)/65));if(u.zid!=null&&u.zid===mz)r*=.9;
+    const an=-Math.PI/2+zi*sw+(.14+.72*hz(u.id))*sw;return{u,sc,x:Math.cos(an)*r,y:Math.sin(an)*r}});
+  for(let it=0;it<24;it++)for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001;if(d<.3){const k=(.3-d)/2/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}}
+  P.forEach(p=>{const d=Math.hypot(p.x,p.y)||.001;if(d>.78){p.x*=.78/d;p.y*=.78/d}if(d<.36){p.x*=.36/d;p.y*=.36/d}p.r=Math.hypot(p.x,p.y)});
+  return P.sort((a,b)=>b.r-a.r);
+}
+const tgl=(on,a,v)=>`<button class="tg ${on?'on':''}" data-a="${a}" ${v?`data-v="${v}"`:''}></button>`;
+const orbHTML=(m,L)=>{
+  const p=pr(),P=layout(L.list,m),zs=ZONES,N=zs.length+1,sw=Math.PI*2/N;
+  const zl=zs.map((z,i)=>{const an=-Math.PI/2+i*sw+sw/2;return`<span class="zl" style="left:${50+Math.cos(an)*47}%;top:${50+Math.sin(an)*47}%">${z.name}</span>`}).join('');
+  const us=P.map(q=>{const w=22-7*Math.min(1,Math.max(0,(q.r-.36)/.42)),dl=(hz(q.u.id+'d')*6).toFixed(1);
+    return`<button class="orbu" data-a="orb" data-v="${q.u.id}" style="left:${50+q.x*50}%;top:${50+q.y*50}%;width:${w.toFixed(1)}%;animation-delay:-${dl}s">${CV(q.u,'lite','100%')}<em>${q.u.name}</em></button>`}).join('');
+  return`<div class="orb"><i style="width:44%;height:44%"></i><i style="width:76%;height:76%"></i><i style="width:100%;height:100%"></i>${zl}<div class="meo ${p.share?'':'hid'}">${CV(m,'full','100%')}</div>${us}</div>`;
+};
+const sheetHTML=(m)=>{
+  const u=LV&&ctx.sel?LV.list.find(x=>String(x.id)===String(ctx.sel)):null;if(!u)return'';
+  return`<div class="sheet"><div style="display:flex;gap:12px;align-items:center">${CV(u,'lite','64px')}<div style="flex:1;min-width:0"><b>${u.name}</b>${u.cname?` <span class="tag">${u.cname}</span>`:''}<div class="row" style="gap:4px;margin-top:4px">${kwsOf(u)}</div></div></div>
+  <p>${u.text?u.text:'<span style="color:var(--mute)">감상은 비공개예요</span>'}</p>
+  <div class="row" style="align-items:center"><span class="tag">${u.zname||'구역 미공개'}</span>${u.demo?'<span class="tag">체험용</span>':''}${u.accept===false?'<span class="tag">대화 신청 받지 않음</span>':''}</div>
+  <div class="row"><button class="chip" data-a="orbno">닫기</button>${u.demo?`<button class="chip on" data-a="user" data-v="${u.id}">자세히 · 대화 신청</button>`:'<span class="s" style="margin:0;align-self:center">대화 신청은 곧 열려요</span>'}</div></div>`;
+};
+const liveHTML=(m)=>{
+  const p=pr(),L=LV;
+  if(!p.joined){
+    const jp=ctx.jp=ctx.jp||{share:p.share,pub:p.pub,accept:p.accept,meet:p.meet},jz=ctx.jz!==undefined?ctx.jz:p.zone;
+    return`<h2>전시에 참여해요</h2><p class="s">참여해도 나는 숨은 채로 둘러볼 수 있어요.</p>
+    <b style="font-size:14px">지금 어느 구역에 있어요?</b>
+    <div class="row">${ZONES.map(z=>`<button class="chip ${jz===z.id?'on':''}" data-a="jz" data-v="${z.id}">${z.name}</button>`).join('')}</div>
+    <div class="sw"><div><b>내 위치 공유</b><small>켜면 다른 사람의 LIVE에 내가 보여요</small></div>${tgl(jp.share,'jt','share')}</div>
+    <div class="sw"><div><b>감상 카드 공개</b><small>꺼도 캐릭터는 보이고 감상 글만 가려져요</small></div>${tgl(jp.pub,'jt','pub')}</div>
+    <div class="sw"><div><b>대화 신청 받기</b></div>${tgl(jp.accept,'jt','accept')}</div>
+    <div class="sw"><div><b>실제 만남 가능</b></div>${tgl(jp.meet,'jt','meet')}</div>
+    <p class="s">공유를 켜도 구역 이름만 공개돼요. 정확한 위치는 저장되지 않아요.</p>
+    <button class="btn" data-a="join">LIVE 둘러보기</button><p class="s" id="lmsg">${ctx.msg||''}</p>`;
+  }
+  if(!L){poll();return`<h2>불러오는 중</h2><div class="pulse"></div>`}
+  const cnt=L.demo?'아직 실제 참여자가 없어요 · 체험용 사람들이에요':`지금 ${L.count}명이 보이고 있어요`;
+  return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${cnt}</span></div>
+  <div class="row" style="justify-content:center">${ZONES.map(z=>`<button class="chip ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${z.name}</button>`).join('')}</div>
+  ${orbHTML(m,L)}<div id="sheetbox">${sheetHTML(m)}</div>
+  <p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
+  <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
+  <div class="row" style="justify-content:center"><button class="chip" data-a="disc">DISCOVER</button><button class="chip" data-a="reqs">대화 신청함</button><button class="chip" data-a="dbg">연결 점검</button><button class="chip" data-a="leave">전시 종료</button></div>`;
+};
+const hms=t=>new Date(t).toLocaleTimeString('ko-KR',{hour12:false});
+const dbgHTML=()=>{
+  let a=[];try{a=JSON.parse(localStorage.getItem(BL_KEY)||'[]')}catch(e){}
+  let prev=null;const lines=a.map(x=>{let g='';if(x.k==='beat'||x.k==='err'){if(prev)g=` (+${Math.round((x.t-prev)/1000)}초)`;prev=x.t}return`${hms(x.t)}  ${x.k}${x.m?' '+x.m:''}${g}`}).slice(-24).reverse();
+  const last=[...a].reverse().find(x=>x.k==='beat');
+  return`<p class="s">신호는 앱이 보이는 동안 1분마다 가요. 화면을 잠그면 멈출 수 있어요.</p>
+  <div class="dbg">마지막 신호: ${last?hms(last.t)+' ('+Math.round((Date.now()-last.t)/1000)+'초 전)':'없음'}\n참여 중: ${pr().joined?'예':'아니요'} · 위치 공유: ${pr().share?'켬':'끔'}\n서버 기록: ${ctx.srv||'(아래 버튼으로 확인)'}</div>
+  <div class="row"><button class="chip" data-a="dbgbeat">지금 신호 보내기</button><button class="chip" data-a="dbgsrv">서버 기록 보기</button><button class="chip" data-a="dbgclr">기록 지우기</button></div>
+  <div class="dbg">${lines.join('\n')||'기록이 없어요'}</div>`;
+};
+
+const shell=(title,body,nd)=>`<div class="hd"><button class="bk" data-a="back">←</button><b>${title}</b></div>${nd?'':'<div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요. 실제 사용자가 아니에요.</div>'}<div class="bd">${body}</div>`;
 function draw(){
   if(V==='login'){
     root.innerHTML=shell('로그인',`<h2>이메일로 시작해요</h2><p class="s">비밀번호 없이, 메일로 온 링크를 누르면 들어와요.</p>
@@ -120,7 +249,7 @@ function draw(){
     h=`<div class="me">${CV(m,"full","min(46vw,200px)")}<b>${m.name}</b><span class="tag">${Object.keys(m.w).filter(k=>m.w[k]>0).join(' · ')}</span></div>
     <p class="s">같은 전시, 다른 감정. 내 감정으로 사람을 만나요.</p>
     <button class="card" data-a="rev"><b>감상 남기기</b><span>${st.rev?`"${st.rev.work}" · 남긴 감상 있음`:'작품과 한마디를 남기면 매칭이 정확해져요'}</span></button>
-    <button class="card" data-a="live"><b>LIVE MATCHING</b><span>지금 만날 수 있는 사람과 연결 · ${st.live?'참여 중':'꺼짐'}</span></button>
+    <button class="card" data-a="live"><b>LIVE MATCHING</b><span>지금 전시장에 있는 사람 둘러보기 · ${pr().joined?'참여 중':'참여 전'}</span></button>
     <button class="card" data-a="disc"><b>DISCOVER MATCH</b><span>다른 관람객의 캐릭터와 감상 둘러보기</span></button>
     <button class="card" data-a="reqs"><b>대화 신청함</b><span>받은 신청 ${INCOMING.filter(i=>!st.inc[i]).length}건 · 보낸 신청 ${Object.keys(st.sent).length}건</span></button>
     <div class="row"><button class="chip on">비슷한 감정</button><button class="chip" disabled>다른 감정 · 곧 열려요</button></div>
@@ -132,18 +261,9 @@ function draw(){
     <textarea id="rv" rows="5" maxlength="200" placeholder="그 앞에서 느낀 것을 한두 문장으로">${r.text}</textarea>
     <p class="s">감상은 언제든 남길 수 있어요. 실시간 만남과는 따로예요.</p><button class="btn" data-a="revok">저장</button>`);
   }else if(V==='live'){
-    if(!st.live){
-      root.innerHTML=shell('LIVE MATCHING',`<h2>지금 만날 수 있나요?</h2><p class="s">감상을 남겼다고 자동으로 참여되지 않아요.<br>켜야만 대기열에 들어가고, 언제든 끌 수 있어요.</p>
-      <div class="sw"><div><b>지금 만날 수 있어요</b></div><button class="tg" data-a="livetog"></button></div>`);
-    }else if(!ctx.grp){
-      root.innerHTML=shell('LIVE MATCHING',`<h2>비슷한 감정을 찾는 중</h2><div class="pulse"></div><p class="s">체험용: 테스트 사용자 ${USERS.filter(u=>u.live).length}명 중에서 찾아요</p><button class="btn g" data-a="livetog">대기 취소</button>`);
-      clr();timers.push(setTimeout(()=>{if(V!=='live'||!st.live)return;
-        const g=USERS.filter(u=>u.live).map(u=>[u,sim(m,u)]).sort((a,b)=>b[1]-a[1]).slice(0,2+(m.int>.5?1:0));ctx={grp:g};draw()},2600));
-    }else{
-      root.innerHTML=shell('LIVE MATCHING',`<h2>${ctx.grp.length+1}명이 모였어요</h2><p class="s">체험용 매칭 · 감정과 감상이 가까운 순서예요</p>
-      <div class="grid">${ctx.grp.map(([u,s])=>`<div class="u">${CV(u,"lite","100%")}<b>${u.name}</b><div>${kwsOf(u)}</div><span class="pc">${s}% 비슷해요</span></div>`).join('')}</div>
-      <button class="btn" data-a="grproom">그룹 대화방 들어가기</button><button class="btn g" data-a="livetog">매칭 취소</button>`);
-    }
+    root.innerHTML=shell('LIVE MATCHING',liveHTML(m),pr().joined&&LV&&!LV.demo);
+  }else if(V==='dbg'){
+    root.innerHTML=shell('연결 점검',dbgHTML(),true);
   }else if(V==='disc'){
     const l=USERS.map(u=>[u,sim(m,u)]).sort((a,b)=>b[1]-a[1]);
     root.innerHTML=shell('DISCOVER',`<p class="s">비슷한 순서로 모여 있어요 (체험용 데이터)</p><div class="grid">${l.map(([u,s])=>`<button class="u" data-a="user" data-v="${u.id}">${CV(u,"lite","100%")}<b>${u.name}</b><div>${kwsOf(u)}</div><span class="pc">${s}%</span></button>`).join('')}</div>`);
@@ -185,8 +305,19 @@ root.addEventListener('click',e=>{
   else if(a==='rev')go('rev');
   else if(a==='wk'){ctx.work=v;st.rev=st.rev||{work:v,text:''};st.rev.work=v;save();draw()}
   else if(a==='revok'){const t=$('rv').value.trim();st.rev={work:st.rev?st.rev.work:WORKS[0],text:t};save();back()}
-  else if(a==='live')go('live');
-  else if(a==='livetog'){st.live=!st.live;ctx={};save();clr();draw()}
+  else if(a==='live'){go('live',{});loadExh().then(()=>{if(V==='live')draw()})}
+  else if(a==='jz'){ctx.jz=ctx.jz===+v?null:+v;draw()}
+  else if(a==='jt'){ctx.jp[v]=!ctx.jp[v];draw()}
+  else if(a==='join'){b.disabled=true;ctx.msg='';doJoin().then(()=>{LV=null;draw()}).catch(er=>{ctx.msg='참여하지 못했어요: '+(er.message||er);draw()})}
+  else if(a==='zone'){setPres({local:{zone:+v},db:{zone_id:+v}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
+  else if(a==='share'){const on=!pr().share;setPres({local:{share:on},db:{share_location:on}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
+  else if(a==='leave'){(async()=>{try{if(sb&&USER&&EXH)await sb.rpc('presence_leave',{p_exh:EXH.id})}catch(e){}stopBeat();blog('leave');st.pr=Object.assign(pr(),{joined:false});save();LV=null;ctx={};draw()})()}
+  else if(a==='orb'){ctx.sel=v;const sbx=$('sheetbox');if(sbx){sbx.innerHTML=sheetHTML(m);mountAll(root)}}
+  else if(a==='orbno'){ctx.sel=null;const sbx=$('sheetbox');if(sbx)sbx.innerHTML=''}
+  else if(a==='dbg')go('dbg',{});
+  else if(a==='dbgbeat'){beat('manual').then(()=>draw())}
+  else if(a==='dbgclr'){localStorage.removeItem(BL_KEY);draw()}
+  else if(a==='dbgsrv'){(async()=>{try{const {data,error}=await sb.from('presence').select('last_seen,left_at,share_location,zone_id').eq('user_id',USER.id).eq('exhibition_id',EXH.id).maybeSingle();ctx.srv=error?error.message:data?`last_seen ${hms(data.last_seen)} · left_at ${data.left_at?hms(data.left_at):'없음'} · 공유 ${data.share_location?'켬':'끔'}`:'기록 없음'}catch(e){ctx.srv='확인할 수 없어요'}draw()})()}
   else if(a==='grproom')openRoom(ctx.grp.map(g=>g[0].id));
   else if(a==='disc')go('disc');
   else if(a==='user')go('user',{id:v});
