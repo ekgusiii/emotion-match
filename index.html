@@ -88,9 +88,18 @@ details#opt .fld{margin-top:8px}
 #adj .pb.top{justify-content:flex-start}
 #adj .pb .chips{flex:none}
 #adj .chips.hs .chip{flex:none;white-space:nowrap}#adj .chips.hs{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}#adj .chips.hs::-webkit-scrollbar{display:none}
-.sv{flex:0 0 38px;border:none;background:none;font-family:inherit;font-size:11px;color:var(--mute);text-align:right;padding:0;font-variant-numeric:tabular-nums}
+.sv{flex:0 0 44px;white-space:nowrap;border:none;background:none;font-family:inherit;font-size:11px;color:var(--mute);text-align:right;padding:0;font-variant-numeric:tabular-nums}
 .sv.ch{color:var(--ink);font-weight:600}
 .sv.ch::before{content:'↺ '}
+@media(max-width:600px){
+#adj{background:none;padding:4px 4px}
+#tools .chip:not(.on){background:transparent;color:var(--mute)}
+#tools{gap:2px}
+.cvw{width:min(90%,54dvh)}
+body.ed #read span{font-size:11px;padding:5px 10px;background:rgba(255,255,255,.4)}
+body.ed #ctl{gap:4px}
+body.ed #nmrow{padding-bottom:4px}
+}
 @media(max-height:600px){#adj{height:98px}}
 body.ed #head{padding-top:0}body.ed #q{font-size:21px}body.ed #sub{display:none}
 body.ed #read{min-height:0;padding:6px 24px 0}body.ed #nmrow small{display:none}
