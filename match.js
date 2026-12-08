@@ -234,11 +234,35 @@ const dbgHTML=()=>{
 };
 
 const shell=(title,body,nd)=>`<div class="hd"><button class="bk" data-a="back">←</button><b>${title}</b></div>${nd?'':'<div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요. 실제 사용자가 아니에요.</div>'}<div class="bd">${body}</div>`;
+function sendCode(em,again){
+  $('lmsg').textContent='보내는 중…';
+  sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>{
+    if(error){ctx.msg='보내지 못했어요: '+error.message;if($('lmsg'))$('lmsg').textContent=ctx.msg;return}
+    ctx.otp=em;ctx.msg=again?'코드를 다시 보냈어요.':'';draw()});
+}
+let vbusy=false;
+async function doVerify(){
+  const c=$('cd'),code=c?c.value.trim():'';if(vbusy||code.length<6||!ctx.otp)return;
+  vbusy=true;$('lmsg').textContent='확인하는 중…';
+  try{
+    const {data,error}=await sb.auth.verifyOtp({email:ctx.otp,token:code,type:'email'});
+    if(error||!data||!data.session){$('lmsg').textContent='코드가 맞지 않거나 만료됐어요. 다시 확인하거나 새 코드를 받아주세요.';c.value='';c.focus();return}
+    USER=data.session.user;await loadProf();ctx={};V=PROF&&PROF.nickname?'hub':'nick';if(V==='hub')localStorage.removeItem('em_open_match');draw();
+  }catch(e){const l=$('lmsg');if(l)l.textContent='확인하지 못했어요: '+(e.message||e)}
+  finally{vbusy=false}
+}
 function draw(){
   if(V==='login'){
-    root.innerHTML=shell('로그인',`<h2>이메일로 시작해요</h2><p class="s">비밀번호 없이, 메일로 온 링크를 누르면 들어와요.</p>
+    if(ctx.otp){
+      root.innerHTML=shell('로그인',`<h2>메일로 온 6자리 코드</h2><p class="s">${ctx.otp}로 보냈어요. 코드를 입력하면 바로 들어와요.</p>
+      <input type="text" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="letter-spacing:.4em;text-align:center;font-size:24px;width:100%;border:none;border-radius:16px;background:rgba(255,255,255,.8);padding:14px;font-family:inherit;outline:none">
+      <button class="btn" data-a="verify">확인</button>
+      <p class="s" id="lmsg">${ctx.msg||''}</p>
+      <p class="s"><span data-a="resend" style="text-decoration:underline">코드 다시 받기</span> · <span data-a="chmail" style="text-decoration:underline">이메일 바꾸기</span></p>`);
+      setTimeout(()=>{const c=$('cd');if(c){c.focus();c.oninput=()=>{c.value=c.value.replace(/\D/g,'').slice(0,6);if(c.value.length===6)doVerify()}}},0);return}
+    root.innerHTML=shell('로그인',`<h2>이메일로 시작해요</h2><p class="s">비밀번호 없이, 메일로 온 6자리 코드를 입력하면 들어와요.</p>
     <input type="email" id="em" placeholder="이메일 주소" autocomplete="email" style="width:100%;border:none;border-radius:16px;background:rgba(255,255,255,.8);padding:14px;font-size:16px;font-family:inherit;outline:none">
-    <button class="btn" data-a="sendlink">로그인 링크 받기</button><p class="s" id="lmsg">${ctx.msg||''}</p>`);return}
+    <button class="btn" data-a="sendlink">코드 받기</button><p class="s" id="lmsg">${ctx.msg||''}</p>`);return}
   if(V==='nick'){
     const m0=me();
     root.innerHTML=shell('프로필',`<h2>다른 사람에게 보일 이름</h2><p class="s">실명이 아니어도 돼요. 언제든 바꿀 수 있어요.</p>
@@ -298,8 +322,10 @@ const reply=(u,t)=>{const o=['저도 비슷했어요. 그 작품 앞에서 한�
 const openRoom=(mem)=>{go('room',{mem,msgs:[{n:U(mem[0]).name,t:'안녕하세요, 반가워요. 어떤 작품이 제일 남았어요?'}]})};
 root.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,m=me();
-  if(a==='sendlink'){const em=$('em').value.trim();if(!em)return;ctx.msg='보내는 중…';$('lmsg').textContent=ctx.msg;
-    sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>{ctx.msg=error?'보내지 못했어요: '+error.message:'메일을 보냈어요. 메일 속 링크를 이 브라우저에서 눌러주세요.';$('lmsg').textContent=ctx.msg});return}
+  if(a==='sendlink'){const em=$('em').value.trim();if(!em)return;sendCode(em);return}
+  if(a==='resend'){if(ctx.otp)sendCode(ctx.otp,true);return}
+  if(a==='chmail'){ctx.otp=null;ctx.msg='';draw();return}
+  if(a==='verify'){doVerify();return}
   if(a==='nickok'){const n=$('nk').value.trim();if(!n)return;sb.from('profiles').upsert({id:USER.id,nickname:n}).then(({error})=>{if(error){$('lmsg').textContent='저장하지 못했어요: '+error.message;return}PROF={nickname:n};localStorage.removeItem('em_open_match');V='hub';draw()});return}
   if(a==='logout'){sb.auth.signOut().then(()=>{USER=null;PROF=null;localStorage.removeItem('em_open_match');root.classList.remove('show')});return}
   if(a==='back')back();else if(a==='close'){root.classList.remove('show')}
