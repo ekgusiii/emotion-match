@@ -22,3 +22,6 @@
 - 로그인: 이메일/소셜 로그인 + 차단·신고 (만남 서비스라 필수)
 - 실시간: 대기열·채팅은 WebSocket 또는 Supabase Realtime. 매칭은 서버에서 주기적으로 대기열을 묶어 2~4명 그룹 생성
 - 개인정보: 대화 수락 전 닉네임·캐릭터만 공개
+
+## Supabase 연결 (MVP 1단계)
+`config.js` 에 Project URL 과 publishable 키가 있다 (공개 가능한 값). `vendor/supabase.js` 는 supabase-js 번들. 이메일 링크 로그인 + 닉네임(profiles) 까지 연결됨. 감상·카드·신청·채팅은 아직 체험용 데이터(2~5단계에서 교체).

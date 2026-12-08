@@ -80,7 +80,18 @@ const css=document.createElement('style');css.textContent=`
 `;
 document.head.appendChild(css);
 const root=document.createElement('div');root.id='mt';document.body.appendChild(root);
-let V='hub',stack=[],ctx={},timers=[];
+let V='hub',stack=[],ctx={},timers=[],USER=null,PROF=null;
+const sb=window.sb;
+async function loadProf(){
+  if(!sb||!USER){PROF=null;return}
+  const {data}=await sb.from('profiles').select('nickname').eq('id',USER.id).maybeSingle();PROF=data||{nickname:null};
+}
+if(sb){
+  sb.auth.getSession().then(async({data})=>{USER=data.session?data.session.user:null;await loadProf();
+    if(USER&&localStorage.getItem('em_open_match'))enter()});
+  sb.auth.onAuthStateChange(async(ev,ses)=>{USER=ses?ses.user:null;if(ev==='SIGNED_IN'){await loadProf();if(localStorage.getItem('em_open_match'))enter()}if(ev==='SIGNED_OUT'){PROF=null}});
+}
+function enter(){root.classList.add('show');stack=[];ctx={};V=!USER?'login':(PROF&&PROF.nickname?'hub':'nick');if(V==='hub')localStorage.removeItem('em_open_match');draw()}
 const clr=()=>{timers.forEach(clearTimeout);timers=[]};
 const go=(v,c={},push=true)=>{if(push)stack.push([V,ctx]);V=v;ctx=c;draw()};
 const back=()=>{clr();const p=stack.pop();if(!p){root.classList.remove('show');return}V=p[0];ctx=p[1];draw()};
@@ -88,6 +99,15 @@ const U=id=>USERS.find(u=>u.id===id);
 const kwsOf=u=>Object.keys(u.w).map(k=>`<span class="tag">${k}</span>`).join('');
 const shell=(title,body)=>`<div class="hd"><button class="bk" data-a="back">←</button><b>${title}</b></div><div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요. 실제 사용자가 아니에요.</div><div class="bd">${body}</div>`;
 function draw(){
+  if(V==='login'){
+    root.innerHTML=shell('로그인',`<h2>이메일로 시작해요</h2><p class="s">비밀번호 없이, 메일로 온 링크를 누르면 들어와요.</p>
+    <input type="email" id="em" placeholder="이메일 주소" autocomplete="email" style="width:100%;border:none;border-radius:16px;background:rgba(255,255,255,.8);padding:14px;font-size:16px;font-family:inherit;outline:none">
+    <button class="btn" data-a="sendlink">로그인 링크 받기</button><p class="s" id="lmsg">${ctx.msg||''}</p>`);return}
+  if(V==='nick'){
+    const m0=me();
+    root.innerHTML=shell('프로필',`<h2>다른 사람에게 보일 이름</h2><p class="s">실명이 아니어도 돼요. 언제든 바꿀 수 있어요.</p>
+    <input type="text" id="nk" maxlength="16" value="${m0&&m0.name&&m0.name!=='이름 없는 감정'?m0.name:''}" placeholder="닉네임">
+    <button class="btn" data-a="nickok">저장</button><p class="s" id="lmsg">${ctx.msg||''}</p>`);return}
   const m=me();let h='';
   if(!m){root.innerHTML=shell('EMOTION MATCH','<h2>먼저 감정 캐릭터를 만들어요</h2><button class="btn" data-a="close">돌아가기</button>');return}
   if(V==='hub'){
@@ -97,7 +117,8 @@ function draw(){
     <button class="card" data-a="live"><b>LIVE MATCHING</b><span>지금 만날 수 있는 사람과 연결 · ${st.live?'참여 중':'꺼짐'}</span></button>
     <button class="card" data-a="disc"><b>DISCOVER MATCH</b><span>다른 관람객의 캐릭터와 감상 둘러보기</span></button>
     <button class="card" data-a="reqs"><b>대화 신청함</b><span>받은 신청 ${INCOMING.filter(i=>!st.inc[i]).length}건 · 보낸 신청 ${Object.keys(st.sent).length}건</span></button>
-    <div class="row"><button class="chip on">비슷한 감정</button><button class="chip" disabled>다른 감정 · 곧 열려요</button></div>`;
+    <div class="row"><button class="chip on">비슷한 감정</button><button class="chip" disabled>다른 감정 · 곧 열려요</button></div>
+    <div class="row" style="justify-content:space-between;align-items:center"><span class="tag">로그인됨 · ${PROF&&PROF.nickname?PROF.nickname:''}</span><button class="chip" data-a="logout">로그아웃</button></div>`;
     root.innerHTML=shell('EMOTION MATCH',h);
   }else if(V==='rev'){
     const r=st.rev||{work:WORKS[0],text:''};
@@ -150,6 +171,10 @@ const reply=(u,t)=>{const o=['저도 비슷했어요. 그 작품 앞에서 한�
 const openRoom=(mem)=>{go('room',{mem,msgs:[{n:U(mem[0]).name,t:'안녕하세요, 반가워요. 어떤 작품이 제일 남았어요?'}]})};
 root.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,m=me();
+  if(a==='sendlink'){const em=$('em').value.trim();if(!em)return;ctx.msg='보내는 중…';$('lmsg').textContent=ctx.msg;
+    sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>{ctx.msg=error?'보내지 못했어요: '+error.message:'메일을 보냈어요. 메일 속 링크를 이 브라우저에서 눌러주세요.';$('lmsg').textContent=ctx.msg});return}
+  if(a==='nickok'){const n=$('nk').value.trim();if(!n)return;sb.from('profiles').upsert({id:USER.id,nickname:n}).then(({error})=>{if(error){$('lmsg').textContent='저장하지 못했어요: '+error.message;return}PROF={nickname:n};localStorage.removeItem('em_open_match');V='hub';draw()});return}
+  if(a==='logout'){sb.auth.signOut().then(()=>{USER=null;PROF=null;localStorage.removeItem('em_open_match');root.classList.remove('show')});return}
   if(a==='back')back();else if(a==='close'){root.classList.remove('show')}
   else if(a==='rev')go('rev');
   else if(a==='wk'){ctx.work=v;st.rev=st.rev||{work:v,text:''};st.rev.work=v;save();draw()}
@@ -171,5 +196,5 @@ root.addEventListener('click',e=>{
   else if(a==='pl'){ctx.pl=v;draw()}else if(a==='tm'){ctx.tm=v;draw()}
   else if(a==='meetok'){ctx.done=true;draw()}
 });
-export function openMatch(){stack=[];V='hub';ctx={};root.classList.add('show');draw()}
+export function openMatch(){if(sb)enter();else{stack=[];V='hub';ctx={};root.classList.add('show');draw()}}
 window.openMatch=openMatch;
