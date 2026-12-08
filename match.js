@@ -2,6 +2,7 @@
    - 다른 사용자는 모두 테스트용 가짜 데이터이며 화면마다 '체험용'으로 표시한다.
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
 import {mountAll,motionOf,defaultOv,autoFx} from './charview.js?v=1796752827';
+import {simScore,SIM_NOTE} from './sim.js?v=1796761000';
 const $=id=>document.getElementById(id);
 const KEY='em_match';
 const IMG=n=>`assets/cut/char_0${n}.png?v=1796752827`;
@@ -32,13 +33,7 @@ function me(){
   const r=a[a.length-1];if(!r)return null;
   return{ov:r.ov||{},mv:(r.vec&&r.vec.motion)||null,v:r.vec?(r.vec.mood*2-1):0,name:r.name||'이름 없는 감정',a:r.asset||1,w:r.vec.emotions||{},int:((r.vec.energy||0)+(r.vec.tension||0))/2,text:r.work?(r.text||''):(r.text||'')+' '+(st.rev?st.rev.text:''),work:r.work||(st.rev?st.rev.work:null),kws:r.kws||[]};
 }
-const cosw=(x,y)=>{let d=0,nx=0,ny=0;for(const k of new Set([...Object.keys(x),...Object.keys(y)])){const p=x[k]||0,q=y[k]||0;d+=p*q;nx+=p*p;ny+=q*q}return nx&&ny?d/Math.sqrt(nx*ny):0};
-const toks=t=>new Set((t.match(/[가-힣]{2,}/g)||[]).map(s=>s.slice(0,2)));
-function sim(m,u){
-  const c=cosw(m.w,u.w),it=1-Math.abs(m.int-u.int),A=toks(m.text),B=toks(u.text);let ov=0;A.forEach(x=>{if(B.has(x))ov++});const tj=A.size&&B.size?ov/Math.min(A.size,B.size):0;
-  const sw=m.work&&m.work===u.work?1:0,vis=m.a===u.a?1:0;
-  return Math.round(100*(.4*c+.15*it+.25*Math.min(1,tj*1.6)+.15*sw+.05*vis));
-}
+const sim=simScore;
 const css=document.createElement('style');css.textContent=`
 #mt{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:linear-gradient(180deg,#f8f4fb,#f3f1f6);padding-top:env(safe-area-inset-top)}
 #mt.show{display:flex}
@@ -126,30 +121,43 @@ function enter(){root.classList.add('show');stack=[];ctx={};V=!USER?'login':(PRO
 const clr=()=>{timers.forEach(clearTimeout);timers=[]};
 const go=(v,c={},push=true)=>{if(push)stack.push([V,ctx]);V=v;ctx=c;draw()};
 const back=()=>{clr();const p=stack.pop();if(!p){root.classList.remove('show');return}V=p[0];ctx=p[1];draw()};
-const U=id=>USERS.find(u=>u.id===id);
+const U=id=>USERS.find(u=>u.id===id)||(LV&&LV.list.find(u=>u.id===id))||(DL&&DL.list.find(u=>u.id===id));
 const myRecs=()=>{try{return JSON.parse(localStorage.getItem('em_chars')||'[]')}catch(e){return[]}};
 const recObj=r=>({ov:r.ov||{},mv:(r.vec&&r.vec.motion)||null,v:r.vec?(r.vec.mood*2-1):0,a:r.asset||1,w:(r.vec&&r.vec.emotions)||{},int:r.vec?((r.vec.energy||0)+(r.vec.tension||0))/2:.5});
-const kwsOf=u=>Object.keys(u.w).map(k=>`<span class="tag">${k}</span>`).join('');
+const kwsOf=u=>(u.kws&&u.kws.length?u.kws:Object.keys(u.w)).map(k=>`<span class="tag">${k}</span>`).join('');
 const CV=(o,mode,px)=>{const ov=Object.assign(defaultOv(),o.ov||{});const m=o.mv||motionOf(o.w||{});const e=(o.int==null?.5:o.int);
   return `<canvas data-cv data-id="${o.a}" data-mode="${mode}" data-ov='${JSON.stringify(ov)}' data-m='${JSON.stringify(m)}' data-en="${e}" data-mv="${o.v||0}" data-sp="${(.6+e*1.2).toFixed(2)}" data-fx="${autoFx(k=>(o.w||{})[k]||0)}" style="width:${px}"></canvas>`};
 
-// ================= LIVE: 전시 참여 · 구역 · 원형 배치 · 신호 =================
+// ================= LIVE: 공간 참여 · 구역 · 원형 배치 · 신호 =================
 const ZONES_MOCK=[{id:1,name:'입구'},{id:2,name:'중앙홀'},{id:3,name:'전시실'},{id:4,name:'로비'}];
-let EXH=null,ZONES=ZONES_MOCK,LV=null,beatT=0;
+let EXH=null,ZONES=ZONES_MOCK,LV=null,DL=null,beatT=0;
 const PR0={joined:false,zone:null,share:false,accept:true,meet:false,pub:true};
 const pr=()=>Object.assign({},PR0,st.pr||{});
 const myRec=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('em_chars')||'[]')}catch(e){}return a[a.length-1]||{}};
 async function loadExh(){
-  if(!sb||EXH!==null)return;
-  try{const {data:e}=await sb.from('exhibitions').select('id,title').eq('active',true).order('id').limit(1).maybeSingle();
-    if(e){EXH=e;const {data:z}=await sb.from('zones').select('id,name').eq('exhibition_id',e.id).eq('active',true).order('sort');if(z&&z.length)ZONES=z}else EXH=false}catch(_){EXH=false}
+  if(!sb)return;
+  const rv=myRec().venue;
+  if(EXH&&(!rv||EXH.id===rv.id))return;
+  if(EXH===false&&!rv)return;
+  try{
+    let v=null;
+    if(rv)v={id:rv.id,title:rv.name};
+    else{const {data:e}=await sb.from('exhibitions').select('id,title,place,venue_id').eq('active',true).order('id').limit(1).maybeSingle();
+      if(e&&e.venue_id)v={id:e.venue_id,title:e.place||e.title,exh:e.id}}
+    if(v){
+      if(EXH&&EXH.id!==v.id){ // 다른 공간으로 바뀜: 이전 공간 참여는 끝냄
+        try{if(USER)await sb.rpc('presence_leave_v',{p_venue:EXH.id})}catch(_){}
+        stopBeat();st.pr=Object.assign(pr(),{joined:false});save();LV=null;DL=null}
+      EXH=v;const {data:z}=await sb.from('zones').select('id,name').eq('venue_id',v.id).eq('active',true).order('sort');ZONES=z||[]
+    }else EXH=false
+  }catch(_){EXH=false}
 }
 // --- 신호 기록 (실기기 점검용)
 const BL_KEY='em_beatlog';
 const blog=(k,m='')=>{try{const a=JSON.parse(localStorage.getItem(BL_KEY)||'[]');a.push({t:Date.now(),k,m});localStorage.setItem(BL_KEY,JSON.stringify(a.slice(-80)))}catch(e){}};
 async function beat(why){
   if(!sb||!USER||!EXH)return;
-  try{const {error}=await sb.rpc('presence_beat',{p_exh:EXH.id});blog(error?'err':'beat',error?error.message:why)}catch(e){blog('err',String(e))}
+  try{const {error}=await sb.rpc('presence_beat_v',{p_venue:EXH.id});blog(error?'err':'beat',error?error.message:why)}catch(e){blog('err',String(e))}
 }
 function stopBeat(){clearInterval(beatT);beatT=0}
 function startBeat(){stopBeat();beat('start');beatT=setInterval(()=>beat('tick'),60000)}
@@ -159,29 +167,46 @@ addEventListener('online',()=>{if(pr().joined){blog('online');beat('online')}});
 async function doJoin(){
   const p=Object.assign(pr(),ctx.jp||{},{zone:ctx.jz!==undefined?ctx.jz:pr().zone}),r=myRec();
   if(sb&&USER&&EXH){
-    const wk=r.work||(st.rev?st.rev.work:null),rv=r.work?(r.text||null):(st.rev?st.rev.text:null);
-    const row={user_id:USER.id,exhibition_id:EXH.id,work:wk,review:rv,keywords:r.kws||[],asset:r.asset,vec:r.vec,ov:r.ov||{},name:r.name,is_public:p.pub};
-    let cid;let q=sb.from('cards').select('id').eq('user_id',USER.id).eq('exhibition_id',EXH.id);if(wk)q=q.eq('work',wk);const {data:ex}=await q.order('created_at',{ascending:false}).limit(1).maybeSingle();
-    if(ex){cid=ex.id;const {error}=await sb.from('cards').update(row).eq('id',cid);if(error)throw error}
-    else{const {data:nc,error}=await sb.from('cards').insert(row).select('id').single();if(error)throw error;cid=nc.id}
-    const {error}=await sb.rpc('presence_join',{p_exh:EXH.id,p_zone:p.zone,p_card:cid,p_share:p.share,p_accept:p.accept,p_meet:p.meet});if(error)throw error;
+    // 방문 단위 저장: 임시 방문 시작(또는 이어쓰기) → 카드 저장 → 방문 완료
+    const row={work:r.work||(st.rev?st.rev.work:null)||null,artist:r.artist||null,work_note:r.note||null,review:r.text||(st.rev?st.rev.text:null)||null,keywords:r.kws||[],asset:r.asset,vec:r.vec,ov:r.ov||{},name:r.name,is_public:p.pub};
+    let cid=r.card_id,vid=r.visit_id;
+    if(cid){const {error}=await sb.from('cards').update(row).eq('id',cid);if(error)throw error}
+    else{
+      const {data:v,error:e1}=await sb.rpc('start_visit',{p_venue:EXH.id});if(e1)throw e1;vid=v;
+      const {data:ex}=await sb.from('cards').select('id').eq('visit_id',vid).maybeSingle();
+      if(ex){cid=ex.id;const {error}=await sb.from('cards').update(row).eq('id',cid);if(error)throw error}
+      else{const {data:nc,error}=await sb.from('cards').insert(Object.assign({user_id:USER.id,venue_id:EXH.id,visit_id:vid},row)).select('id').single();if(error)throw error;cid=nc.id}
+      const {error:e3}=await sb.rpc('complete_visit',{p_visit:vid});if(e3&&!/임시 기록이 없/.test(e3.message||''))throw e3;
+      try{const a=JSON.parse(localStorage.getItem('em_chars')||'[]');if(a.length){a[a.length-1].visit_id=vid;a[a.length-1].card_id=cid;localStorage.setItem('em_chars',JSON.stringify(a))}}catch(_){}
+    }
+    const {error}=await sb.rpc('presence_join_v',{p_venue:EXH.id,p_zone:p.zone,p_card:cid,p_share:p.share,p_accept:p.accept,p_meet:p.meet});if(error)throw error;
     p.cid=cid;blog('join',p.share?'공유 켬':'공유 끔');
   }
   p.joined=true;st.pr=p;save();if(sb&&USER&&EXH)startBeat();
 }
 async function setPres(patch){
   st.pr=Object.assign(pr(),{},patch.local||{});save();
-  if(sb&&USER&&EXH&&patch.db){const {error}=await sb.from('presence').update(patch.db).eq('user_id',USER.id).eq('exhibition_id',EXH.id);if(error)throw error}
+  if(sb&&USER&&EXH&&patch.db){const {error}=await sb.from('presence').update(patch.db).eq('user_id',USER.id).eq('venue_id',EXH.id);if(error)throw error}
 }
 // --- LIVE 조회
-const toU=r=>{const v=r.vec||{};return{id:r.user_id,real:true,name:r.nickname||r.char_name||'이름 없음',cname:r.char_name,a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:r.work,text:r.review||'',ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,zname:r.zone_name||'',zid:r.zone_id,accept:r.accepting_requests,meet:r.open_to_meet,hidden:!r.review}};
+const toU=r=>{
+  if(r.is_anonymous)return{id:r.user_id,real:true,anon:true,name:'익명',a:1,w:{},int:.5,work:null,text:'',ov:{},mv:null,v:0,zname:r.zone_name||'',zid:r.zone_id,accept:r.accepting_requests,meet:r.open_to_meet,hidden:true,kws:[]};
+  const v=r.vec||{};return{id:r.user_id,real:true,name:r.nickname||r.char_name||'이름 없음',cname:r.char_name,a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:r.work,artist:r.artist,text:r.review||'',ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,zname:r.zone_name||'',zid:r.zone_id,accept:r.accepting_requests,meet:r.open_to_meet,hidden:!r.review,kws:r.keywords||[]}};
+const toD=r=>{const v=r.vec||{};return{id:r.user_id,real:true,name:r.nickname||r.char_name||'이름 없음',cname:r.char_name,a:r.asset||1,w:v.emotions||{},int:((v.energy||0)+(v.tension||0))/2,work:r.work,artist:r.artist,text:r.review||'',ov:r.ov||{},mv:v.motion||null,v:v.mood!=null?v.mood*2-1:0,kws:r.keywords||[],at:r.visited_at}};
+async function loadD(){
+  if(V!=='disc')return;
+  await loadExh();
+  let list=[];
+  if(sb&&USER&&EXH){try{const {data}=await sb.rpc('discover_cards',{p_venue:EXH.id});if(data)list=data.map(toD)}catch(e){}}
+  DL={list,demo:!list.length};if(V==='disc')draw();
+}
 async function poll(){
   if(V!=='live'||!pr().joined)return;
   let list=[],count=0;
-  if(sb&&USER&&EXH){try{const [a,b]=await Promise.all([sb.rpc('live_now',{p_exh:EXH.id}),sb.rpc('live_count',{p_exh:EXH.id})]);
+  if(sb&&USER&&EXH){try{const [a,b]=await Promise.all([sb.rpc('live_now_v',{p_venue:EXH.id}),sb.rpc('live_count_v',{p_venue:EXH.id})]);
     if(a.data)list=a.data.map(toU);count=b.data||0}catch(e){}}
   const demo=!list.length;
-  if(demo)list=USERS.filter(u=>u.live).slice(0,8).map((u,i)=>Object.assign({demo:true,zid:ZONES[i%ZONES.length].id,zname:ZONES[i%ZONES.length].name},u));
+  if(demo)list=USERS.filter(u=>u.live).slice(0,8).map((u,i)=>Object.assign({demo:true,zid:(ZONES.length?ZONES:ZONES_MOCK)[i%(ZONES.length||ZONES_MOCK.length)].id,zname:(ZONES.length?ZONES:ZONES_MOCK)[i%(ZONES.length||ZONES_MOCK.length)].name},u));
   const sig=list.map(u=>u.id+'/'+u.zid).join()+'|'+count+'|'+demo;
   if(LV&&LV.sig===sig)return;
   LV={list,count,demo,sig};if(V==='live')draw();
@@ -217,7 +242,7 @@ const liveHTML=(m)=>{
   const p=pr(),L=LV;
   if(!p.joined){
     const jp=ctx.jp=ctx.jp||{share:p.share,pub:p.pub,accept:p.accept,meet:p.meet},jz=ctx.jz!==undefined?ctx.jz:p.zone;
-    return`<h2>전시에 참여해요</h2><p class="s">참여해도 나는 숨은 채로 둘러볼 수 있어요.</p>
+    return`<h2>이 공간에 참여해요</h2><p class="s">참여해도 나는 숨은 채로 둘러볼 수 있어요.</p>
     <b style="font-size:14px">지금 어느 구역에 있어요?</b>
     <div class="row">${ZONES.map(z=>`<button class="chip ${jz===z.id?'on':''}" data-a="jz" data-v="${z.id}">${z.name}</button>`).join('')}</div>
     <div class="sw"><div><b>내 위치 공유</b><small>켜면 다른 사람의 LIVE에 내가 보여요</small></div>${tgl(jp.share,'jt','share')}</div>
@@ -234,7 +259,7 @@ const liveHTML=(m)=>{
   ${orbHTML(m,L)}<div id="sheetbox">${sheetHTML(m)}</div>
   <p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
   <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
-  <div class="row" style="justify-content:center"><button class="chip" data-a="dbg">연결 점검</button><button class="chip" data-a="leave">전시 종료</button></div>`;
+  <div class="row" style="justify-content:center"><button class="chip" data-a="dbg">연결 점검</button><button class="chip" data-a="leave">참여 종료</button></div>`;
 };
 const hms=t=>new Date(t).toLocaleTimeString('ko-KR',{hour12:false});
 const dbgHTML=()=>{
@@ -294,11 +319,15 @@ function draw(){
   }else if(V==='dbg'){
     root.innerHTML=shell('연결 점검',dbgHTML(),true);
   }else if(V==='disc'){
-    const l=USERS.map(u=>[u,sim(m,u)]).sort((a,b)=>b[1]-a[1]);
-    root.innerHTML=shell('LIVE',`<p class="s">이 공간을 다녀간 사람들의 감상이에요 · 비슷한 순서 (체험용 데이터)</p><div class="grid">${l.map(([u,s])=>`<button class="u" data-a="user" data-v="${u.id}">${CV(u,"lite","100%")}<b>${u.name}</b><div>${kwsOf(u)}</div><span class="pc">${s}%</span></button>`).join('')}</div>`,false,'live','disc');
+    if(!DL){setTimeout(loadD,0);root.innerHTML=shell('LIVE','<h2>불러오는 중</h2><div class="pulse"></div>',false,'live','disc');return}
+    const src=DL.demo?USERS:DL.list;
+    const l=src.map(u=>[u,sim(m,u)]).sort((a,b)=>b[1]-a[1]);
+    const head=DL.demo?'아직 이 공간의 실제 감상이 없어요 · 체험용 사람들이에요':`${EXH&&EXH.title?EXH.title:'이 공간'}을 다녀간 사람들의 감상이에요 · 비슷한 순서`;
+    root.innerHTML=shell('LIVE',`<p class="s">${head}</p><div class="grid">${l.map(([u,s])=>`<button class="u" data-a="user" data-v="${u.id}">${CV(u,"lite","100%")}<b>${u.name}</b><div>${kwsOf(u)}</div><span class="pc">${s}%</span></button>`).join('')}</div>
+    <details class="card"><summary style="font-size:13px;color:var(--mute)">체험용 점수가 뭐예요?</summary><p class="s" style="text-align:left;margin-top:8px">${SIM_NOTE}</p></details>`,false,'live','disc');
   }else if(V==='user'){
     const u=U(ctx.id),s=sim(m,u),liked=st.liked.includes(u.id),sent=st.sent[u.id];
-    root.innerHTML=shell(u.name,`<div class="me">${CV(u,"full","min(46vw,200px)")}<b>${u.name}</b><div class="row" style="justify-content:center">${kwsOf(u)}</div><span class="pc">${s}% 비슷해요</span></div>
+    root.innerHTML=shell(u.name,`<div class="me">${CV(u,"full","min(46vw,200px)")}<b>${u.name}</b><div class="row" style="justify-content:center">${kwsOf(u)}</div><span class="pc">${s}% 비슷해요 · 체험용 점수</span></div>
     <div class="card"><span>${u.work?'인상 깊었던 작품 · '+u.work:'남긴 마음'}</span><b style="font-weight:500;line-height:1.5">${u.text}</b></div>
     <div class="row"><button class="btn g" style="flex:1" data-a="like">${liked?'♥ 공감했어요':'♡ 공감'}</button><button class="btn" style="flex:2" data-a="ask" ${sent?'disabled':''}>${sent?'신청을 보냈어요':'대화 신청'}</button></div>
     <p class="s">상대가 수락하기 전에는 대화가 열리지 않고, 개인정보는 보이지 않아요.</p>`);
@@ -350,7 +379,7 @@ root.addEventListener('click',e=>{
   if(a==='logout'){sb.auth.signOut().then(()=>{USER=null;PROF=null;localStorage.removeItem('em_open_match');root.classList.remove('show')});return}
   if(a==='back')back();else if(a==='close'){root.classList.remove('show')}
   else if(a==='tab'){const to=v==='live'?'live':v==='chat'?'reqs':'my';if(to==='live'&&(V==='live'||V==='disc'))return;if(to===V)return;clr();stack=[];ctx={};V=to;draw();toLive()}
-  else if(a==='seg'){if(v===V)return;clr();stack=[];V=v;draw();toLive()}
+  else if(a==='seg'){if(v===V)return;clr();stack=[];V=v;if(v==='disc')DL=null;draw();toLive()}
   else if(a==='nickedit')go('nick',{fromMy:1});
   else if(a==='newchar'){root.classList.remove('show');const ag=document.getElementById('again');if(ag)ag.click()}
   else if(a==='myt'){const on=!pr()[v],map={share:'share_location',accept:'accepting_requests',meet:'open_to_meet'};
@@ -362,13 +391,13 @@ root.addEventListener('click',e=>{
   else if(a==='join'){b.disabled=true;ctx.msg='';doJoin().then(()=>{LV=null;draw()}).catch(er=>{ctx.msg='참여하지 못했어요: '+(er.message||er);draw()})}
   else if(a==='zone'){setPres({local:{zone:+v},db:{zone_id:+v}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
   else if(a==='share'){const on=!pr().share;setPres({local:{share:on},db:{share_location:on}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
-  else if(a==='leave'){(async()=>{try{if(sb&&USER&&EXH)await sb.rpc('presence_leave',{p_exh:EXH.id})}catch(e){}stopBeat();blog('leave');st.pr=Object.assign(pr(),{joined:false});save();LV=null;ctx={};draw()})()}
+  else if(a==='leave'){(async()=>{try{if(sb&&USER&&EXH)await sb.rpc('presence_leave_v',{p_venue:EXH.id})}catch(e){}stopBeat();blog('leave');st.pr=Object.assign(pr(),{joined:false});save();LV=null;ctx={};draw()})()}
   else if(a==='orb'){ctx.sel=v;const sbx=$('sheetbox');if(sbx){sbx.innerHTML=sheetHTML(m);mountAll(root)}}
   else if(a==='orbno'){ctx.sel=null;const sbx=$('sheetbox');if(sbx)sbx.innerHTML=''}
   else if(a==='dbg')go('dbg',{});
   else if(a==='dbgbeat'){beat('manual').then(()=>draw())}
   else if(a==='dbgclr'){localStorage.removeItem(BL_KEY);draw()}
-  else if(a==='dbgsrv'){(async()=>{try{const {data,error}=await sb.from('presence').select('last_seen,left_at,share_location,zone_id').eq('user_id',USER.id).eq('exhibition_id',EXH.id).maybeSingle();ctx.srv=error?error.message:data?`last_seen ${hms(data.last_seen)} · left_at ${data.left_at?hms(data.left_at):'없음'} · 공유 ${data.share_location?'켬':'끔'}`:'기록 없음'}catch(e){ctx.srv='확인할 수 없어요'}draw()})()}
+  else if(a==='dbgsrv'){(async()=>{try{const {data,error}=await sb.from('presence').select('last_seen,left_at,share_location,zone_id').eq('user_id',USER.id).eq('venue_id',EXH.id).maybeSingle();ctx.srv=error?error.message:data?`last_seen ${hms(data.last_seen)} · left_at ${data.left_at?hms(data.left_at):'없음'} · 공유 ${data.share_location?'켬':'끔'}`:'기록 없음'}catch(e){ctx.srv='확인할 수 없어요'}draw()})()}
   else if(a==='grproom')openRoom(ctx.grp.map(g=>g[0].id));
   else if(a==='user')go('user',{id:v});
   else if(a==='like'){const i=st.liked.indexOf(ctx.id);i<0?st.liked.push(ctx.id):st.liked.splice(i,1);save();draw()}
