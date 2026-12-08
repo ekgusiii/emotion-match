@@ -30,7 +30,7 @@ let st=load();const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}c
 function me(){
   let a=[];try{a=JSON.parse(localStorage.getItem('em_chars')||'[]')}catch(e){}
   const r=a[a.length-1];if(!r)return null;
-  return{ov:r.ov||{},mv:(r.vec&&r.vec.motion)||null,v:r.vec?(r.vec.mood*2-1):0,name:r.name||'이름 없는 감정',a:r.asset||1,w:r.vec.emotions||{},int:((r.vec.energy||0)+(r.vec.tension||0))/2,text:(r.text||'')+' '+(st.rev?st.rev.text:''),work:st.rev?st.rev.work:null,kws:r.kws||[]};
+  return{ov:r.ov||{},mv:(r.vec&&r.vec.motion)||null,v:r.vec?(r.vec.mood*2-1):0,name:r.name||'이름 없는 감정',a:r.asset||1,w:r.vec.emotions||{},int:((r.vec.energy||0)+(r.vec.tension||0))/2,text:r.work?(r.text||''):(r.text||'')+' '+(st.rev?st.rev.text:''),work:r.work||(st.rev?st.rev.work:null),kws:r.kws||[]};
 }
 const cosw=(x,y)=>{let d=0,nx=0,ny=0;for(const k of new Set([...Object.keys(x),...Object.keys(y)])){const p=x[k]||0,q=y[k]||0;d+=p*q;nx+=p*p;ny+=q*q}return nx&&ny?d/Math.sqrt(nx*ny):0};
 const toks=t=>new Set((t.match(/[가-힣]{2,}/g)||[]).map(s=>s.slice(0,2)));
@@ -145,8 +145,9 @@ addEventListener('online',()=>{if(pr().joined){blog('online');beat('online')}});
 async function doJoin(){
   const p=Object.assign(pr(),ctx.jp||{},{zone:ctx.jz!==undefined?ctx.jz:pr().zone}),r=myRec();
   if(sb&&USER&&EXH){
-    const row={user_id:USER.id,exhibition_id:EXH.id,work:st.rev?st.rev.work:null,review:st.rev?st.rev.text:null,keywords:r.kws||[],asset:r.asset,vec:r.vec,ov:r.ov||{},name:r.name,is_public:p.pub};
-    let cid;const {data:ex}=await sb.from('cards').select('id').eq('user_id',USER.id).eq('exhibition_id',EXH.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    const wk=r.work||(st.rev?st.rev.work:null),rv=r.work?(r.text||null):(st.rev?st.rev.text:null);
+    const row={user_id:USER.id,exhibition_id:EXH.id,work:wk,review:rv,keywords:r.kws||[],asset:r.asset,vec:r.vec,ov:r.ov||{},name:r.name,is_public:p.pub};
+    let cid;let q=sb.from('cards').select('id').eq('user_id',USER.id).eq('exhibition_id',EXH.id);if(wk)q=q.eq('work',wk);const {data:ex}=await q.order('created_at',{ascending:false}).limit(1).maybeSingle();
     if(ex){cid=ex.id;const {error}=await sb.from('cards').update(row).eq('id',cid);if(error)throw error}
     else{const {data:nc,error}=await sb.from('cards').insert(row).select('id').single();if(error)throw error;cid=nc.id}
     const {error}=await sb.rpc('presence_join',{p_exh:EXH.id,p_zone:p.zone,p_card:cid,p_share:p.share,p_accept:p.accept,p_meet:p.meet});if(error)throw error;

@@ -82,7 +82,8 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 <div id="head"><h1 id="q"></h1><p id="sub"></p></div>
 
 <div class="scr" id="s1">
-  <textarea id="tx" placeholder="예) 이상하게 슬픈데 마음은 편안했어." maxlength="140"></textarea>
+  <div class="chips" id="wk"></div>
+  <textarea id="tx" placeholder="이 작품 앞에서 어떤 마음이었나요?" maxlength="140"></textarea>
   <div class="chips" id="kw"></div>
 </div>
 
@@ -249,8 +250,9 @@ let lastMs=0;
 function loop(ms){const dt=(ms-lastMs)/1000;lastMs=ms;if(cur&&S.step>=1)drawFx(ms/1000);requestAnimationFrame(loop)}
 
 /* ============ 4. 흐름 (이전과 동일) ============ */
+const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 const KW=['슬픔','편안함','그리움','불안','아름다움','낯섦','설렘','혼란','공허함','불편함','분노','기쁨'];
-const S={step:0,kws:new Set(),A:null,T:null,sd:null,ov:null,P:null,tool:null,rec:-1};
+const S={step:0,work:null,kws:new Set(),A:null,T:null,sd:null,ov:null,P:null,tool:null,rec:-1};
 const newOv=()=>({fxs:1,fxo:1,fxd:1,fxr:1,size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',tex:'none',ta:.6});
 S.ov=newOv();
 function newSeeds(){return{pal:r32(),shape:r32(),face:r32(),lay:r32()}}
@@ -263,7 +265,7 @@ function ui(){
   $('back').style.visibility=s===2?'visible':'hidden';
   $('foot').className=s===1?'hide':s===2?'r':'';
   if(s===0){
-    $('s1').classList.add('on');$('q').textContent='지금, 어떤 감정이 남았나요?';$('sub').textContent='한두 문장이면 충분해요. 키워드만 골라도 돼요.';
+    $('s1').classList.add('on');$('q').textContent='어떤 작품이 마음에 남았나요?';$('sub').textContent='작품을 고르고 한마디를 남겨주세요.';
     $('next').textContent='감정 만들기';check();
     document.documentElement.style.setProperty('--h',210);document.documentElement.style.setProperty('--h2',240);
   }else if(s===1){
@@ -276,7 +278,10 @@ function ui(){
   }
   resize();
 }
-function check(){$('next').disabled=!($('tx').value.trim()||S.kws.size)}
+function check(){$('next').disabled=!(S.work&&($('tx').value.trim()||S.kws.size))}
+function drawWk(){$('wk').innerHTML=WORKS.map(w=>`<button class="chip ${S.work===w?'on':''}" data-w="${w}">${w}</button>`).join('')}
+drawWk();
+$('wk').onclick=e=>{const w=e.target.dataset.w;if(!w)return;S.work=S.work===w?null:w;drawWk();check()};
 $('kw').innerHTML=KW.map(k=>`<button class="chip" data-k="${k}">${k}</button>`).join('');
 $('kw').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.kws.has(k)?S.kws.delete(k):S.kws.add(k);e.target.classList.toggle('on');check()};
 $('tx').oninput=check;
@@ -327,21 +332,21 @@ function vector(P){
 }
 function save(name){
   try{const a=JSON.parse(localStorage.getItem('em_chars')||'[]');
-    const rec={asset:S.P.idx,text:$('tx').value.trim(),kws:[...S.kws],name,vec:vector(S.P),seeds:S.sd,ov:S.ov,at:new Date().toISOString()};
+    const rec={asset:S.P.idx,work:S.work,text:$('tx').value.trim(),kws:[...S.kws],name,vec:vector(S.P),seeds:S.sd,ov:S.ov,at:new Date().toISOString()};
     if(S.rec>=0&&a[S.rec])a[S.rec]=rec;else{a.push(rec);S.rec=a.length-1}
     localStorage.setItem('em_chars',JSON.stringify(a))}catch(e){}
 }
 function finish(){
   S.rec=-1;save('');
   $('dstage').appendChild($('cvw'));
-  $('dtx').textContent=$('tx').value.trim()||S.T.keys.slice(0,3).join(' · ');
+  $('dtx').textContent=($('tx').value.trim()||S.T.keys.slice(0,3).join(' · '))+(S.work?'  —  '+S.work:'');
   $('dnm').value='';$('done').classList.add('show');resize();
 }
 function closeDone(){$('done').classList.remove('show');$('stage').appendChild($('cvw'));resize()}
 $('dnm').onchange=()=>save($('dnm').value);
 $('close').onclick=closeDone;
 $('meetgo').onclick=()=>{save($('dnm').value);try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch()};
-$('again').onclick=()=>{closeDone();$('tx').value='';S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
+$('again').onclick=()=>{closeDone();$('tx').value='';S.work=null;drawWk();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
 
 ui();requestAnimationFrame(loop);
 window.__S=S;
