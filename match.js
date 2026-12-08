@@ -177,6 +177,17 @@ const css=document.createElement('style');css.textContent=`
   #mt .chip.z{height:38px}
   #mt .bd{gap:8px;padding-top:8px}
   #mt .bgart .s1{opacity:.4}#mt .bgart .s3{opacity:.9}
+  /* 넓은 화면: 왼쪽 정보 패널 + 가운데 큰 레이더(높이를 꽉 채움) */
+  #mt .bd.lv-live{max-width:1440px;display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);column-gap:32px;align-content:start;align-items:start;padding:8px 40px 12px}
+  #mt .bd.lv-live>*{grid-column:1;min-width:0}
+  #mt .bd.lv-live>.orb{grid-column:2;grid-row:1/span 14;position:sticky;top:0;justify-self:center;margin:0;width:min(100%,1000px,max(320px,calc(100vh - 205px)))}
+  #mt .bd.lv-live .lvh{text-align:left}#mt .bd.lv-live .lvh b{font-size:28px}
+  #mt .bd.lv-live .zr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #mt .bd.lv-live .chip.z{justify-content:center;width:100%}
+  #mt .bd.lv-live .row{justify-content:flex-start!important}
+  #mt .bd.lv-live .s{text-align:left}
+  #mt .bgart .cap{display:none}
+  #mt .loc{position:static;min-width:0;width:100%;box-sizing:border-box;bottom:auto;left:auto}
 }
 @media (max-width:1023px){#mt .bgart .cap,#mt .bgart .dots{display:none}}
 @media (max-width:800px){
