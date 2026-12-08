@@ -2,17 +2,16 @@
    - 새 테마 추가 = THEMES 에 항목 하나 추가. 구조 코드는 건드리지 않는다.
    - 토큰은 #mt 범위 안에서만 CSS 변수로 선언된다 (EMOTION MAKER 는 영향 없음).
    - *-rgb / surf 토큰은 "r,g,b" 문자열이다. rgba(var(--ink-rgb),.5) 처럼 투명도를 바꿔 쓴다.
-   - lavender 는 이번 단계에서 "현재 화면과 같은 값"이다 (화면 변화 없음). 설계서 v1 팔레트로의 교체는 다음 단계. 그 값은 target 에 적어 둔다.
+   - lavender 는 설계서 v1 팔레트(크림·라벤더·차콜·오렌지 포인트)다 (STEP 2).
    - 아직 쓰이지 않는 토큰(art1~3, grain, zdOn, zdOff, disc)은 배경 그래픽·구역 점·원판 단계에서 사용한다. */
 export const DEFAULT_THEME='lavender';
 export const THEMES={
   lavender:{name:'LAVENDER',tone:'light',
-    bg:'#f8f4fb',bg2:'#f3f1f6',surf:'255,255,255',surfSolid:'#ffffff',
-    ink:'#1b1a19',inkRgb:'27,26,25',btnInk:'#000000',onBg:'#0b0b0b',onInk:'#ffffff',
-    accent:'#7b65c6',accentRgb:'120,100,255',accent2:'#c9b6ff',accent2Rgb:'201,182,255',
-    ok:'#3ac47d',badge:'#e5484d',onBadge:'#ffffff',navRgb:'248,244,251',shadowRgb:'0,0,0',
-    art1:'#b8a7dc',art2:'#1f1e1d',art3:'#e0643f',grain:.05,zdOn:'#e0643f',zdOff:'rgba(27,26,25,.14)',disc:'rgba(255,255,255,.5)',
-    target:{bg:'#f1e9db',surface:'#f8f3e8',ink:'#1f1e1d',accent:'#7b65c6'}},
+    bg:'#f1e9db',bg2:'#ebe2d0',surf:'248,243,232',surfSolid:'#f8f3e8',
+    ink:'#1f1e1d',inkRgb:'31,30,29',btnInk:'#1f1e1d',onBg:'#1f1e1d',onInk:'#f8f3e8',
+    accent:'#7b65c6',accentRgb:'123,101,198',accent2:'#b8a7dc',accent2Rgb:'184,167,220',
+    ok:'#8a8f4b',badge:'#e0643f',onBadge:'#ffffff',navRgb:'248,243,232',shadowRgb:'31,30,29',
+    art1:'#b8a7dc',art2:'#1f1e1d',art3:'#e0643f',grain:.05,zdOn:'#e0643f',zdOff:'rgba(31,30,29,.18)',disc:'rgba(248,243,232,.7)'},
   morning:{name:'MORNING',tone:'light',
     bg:'#fbf3dc',bg2:'#f6ebc9',surf:'255,251,238',surfSolid:'#fffbee',
     ink:'#2b2417',inkRgb:'43,36,23',btnInk:'#2b2417',onBg:'#2b2417',onInk:'#fffbee',
