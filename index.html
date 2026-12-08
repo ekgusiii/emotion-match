@@ -34,8 +34,9 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 #stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px}
 .cvw{width:min(100%,54dvh);aspect-ratio:1;max-height:100%}
 .cvw{position:relative}
-.cvw img{width:100%;height:100%;object-fit:contain;display:block;border-radius:7%;mix-blend-mode:multiply;user-select:none;-webkit-user-drag:none}
-#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:7%}
+.cvw canvas{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;position:relative;z-index:1}
+.cvw::after{content:'';position:absolute;left:18%;right:18%;bottom:3%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,50,80,.22),rgba(60,50,80,0));filter:blur(3px);pointer-events:none}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .fx{position:absolute;bottom:-8%;display:block;opacity:0;animation:rise var(--t) linear var(--d) infinite;transform:scale(var(--s))}
 .fx.spark{width:16px;height:16px;background:#ffd95e;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 .fx.bubble{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,rgba(190,170,255,.35));box-shadow:inset 0 0 4px rgba(255,255,255,.8)}
@@ -80,7 +81,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 
 <div class="scr" id="s3">
   <div id="read"></div>
-  <div id="stage"><div class="cvw" id="cvw"><img id="cv" alt="" draggable="false"><div id="fx"></div></div></div>
+  <div id="stage"><div class="cvw" id="cvw"><canvas id="cv"></canvas><div id="fx"></div></div></div>
   <div id="ctl"><div id="adj"></div><div class="chips" id="tools"></div></div>
 </div>
 
@@ -171,12 +172,12 @@ function traits(A){
 // 캐릭터 디자인은 만들지 않는다. assets/ 의 확정 이미지 6장 중 감정에 맞는 것을 고른다.
 // 새 캐릭터가 확정되면 이 표에 한 줄만 추가하면 된다.
 const CHARS=[
- {id:1,n:'솜뭉치',src:'assets/character_01.png',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
- {id:2,n:'젤리별',src:'assets/character_02.png',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
- {id:3,n:'이끼덩이',src:'assets/character_03.png',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
- {id:4,n:'비구름',src:'assets/character_04.png',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
- {id:5,n:'별불꽃',src:'assets/character_05.png',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
- {id:6,n:'똬리',src:'assets/character_06.png',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
+ {id:1,n:'솜뭉치',src:'assets/cut/char_01.png',h:[270,45],aff:{'불안':.85,'그리움':.8,'편안함':.5,'낯섦':.35,'아름다움':.2}},
+ {id:2,n:'젤리별',src:'assets/cut/char_02.png',h:[270,20],aff:{'아름다움':1,'설렘':.85,'편안함':.8,'그리움':.3}},
+ {id:3,n:'이끼덩이',src:'assets/cut/char_03.png',h:[85,48],aff:{'낯섦':1,'혼란':.6,'편안함':.3,'기쁨':.3,'불편함':.2}},
+ {id:4,n:'비구름',src:'assets/cut/char_04.png',h:[215,45],aff:{'슬픔':1,'공허함':.7,'그리움':.6,'불안':.25}},
+ {id:5,n:'별불꽃',src:'assets/cut/char_05.png',h:[40,330],aff:{'기쁨':1,'설렘':.8,'아름다움':.2}},
+ {id:6,n:'똬리',src:'assets/cut/char_06.png',h:[270,20],aff:{'불편함':1,'분노':.9,'혼란':.7,'공허함':.3,'낯섦':.3}}
 ];
 function pickChar(A,sd){
   const rr=rng(sd.lay);
@@ -200,8 +201,11 @@ function design(A,T,sd,ov){
 /* ============ 3. 화면에 올리기 (크기·위치·회전·움직임·작은 효과만) ============ */
 const cv=$('cv'),fxl=$('fx');
 let cur=null;
+const IMG={};const loadImg=u=>IMG[u]||(IMG[u]=Object.assign(new Image(),{src:u}));
+const CUT={"1":{"w":423,"h":430,"eyes":[{"s":[207,226,34,37,0],"lid":null,"p":[226.1,217.1,14.4,18.9,156.3],"f":"eye_1_0.png","sx":203,"sy":194},{"s":[308,202,31,34,0],"lid":null,"p":[314.0,194.6,10.1,19.8,153.2],"f":"eye_1_1.png","sx":290,"sy":170}]},"2":{"w":435,"h":409,"eyes":[]},"3":{"w":426,"h":428,"eyes":[{"s":[213.7,188.3,23,28.7,103.2],"lid":null,"p":[199.9,188.2,11.6,12.2,5.0],"f":"eye_3_0.png","sx":182,"sy":171},{"s":[277.9,172,23.9,27.8,120.4],"lid":null,"p":[262.8,169.3,11.4,11.8,174.9],"f":"eye_3_1.png","sx":246,"sy":153}]},"4":{"w":442,"h":394,"eyes":[{"s":[252,172,38,27,0],"lid":146,"p":[273.0,154.2,11.2,15.5,77.9],"f":"eye_4_0.png","sx":253,"sy":134},{"s":[345,168,33,26,0],"lid":146,"p":[352.7,151.6,9.9,14.6,80.9],"f":"eye_4_1.png","sx":333,"sy":132}]},"5":{"w":444,"h":422,"eyes":[]},"6":{"w":447,"h":420,"eyes":[{"s":[173,123,34,25,0],"lid":100,"p":[148.9,109.2,10.9,13.3,4.7],"f":"eye_6_0.png","sx":130,"sy":91},{"s":[270,136,38,24,0],"lid":115,"p":[237.8,122.8,13.7,18.7,104.0],"f":"eye_6_1.png","sx":214,"sy":99}]}};
+const cx2=cv.getContext('2d');
 function build(P){
-  if(cv.dataset.src!==P.c.src){cv.src=P.c.src;cv.dataset.src=P.c.src}
+  const k=P.c.id,m=CUT[k];loadImg(P.c.src);(m.eyes||[]).forEach(e=>loadImg('assets/cut/'+e.f));
   const f=P.fx||P.fxAuto;
   if(!cur||cur.f!==f||cur.id!==P.idx){
     fxl.innerHTML='';
@@ -209,6 +213,30 @@ function build(P){
       s.style.cssText=`left:${6+Math.random()*88}%;--d:${(Math.random()*4).toFixed(2)}s;--s:${(.6+Math.random()*.8).toFixed(2)};--t:${(3+Math.random()*3).toFixed(1)}s`;fxl.appendChild(s)}}
   }
   cur={P,f,id:P.idx};
+}
+// 시선: 마우스를 따라가고, 마우스가 없으면 혼자 두리번거린다
+const G={x:0,y:0,vx:0,vy:0,tx:0,ty:0,next:0};
+function drawChar(){
+  if(!cur)return;const c=cur.P.c,m=CUT[c.id],im=loadImg(c.src);
+  if(!im.complete||!im.naturalWidth)return;
+  const N=Math.round(Math.max(m.w,m.h)*1.1);
+  if(cv.width!==N){cv.width=N;cv.height=N}
+  const ox=Math.round((N-m.w)/2),oy=Math.round(N*.95-m.h);
+  cx2.clearRect(0,0,N,N);cx2.drawImage(im,ox,oy);
+  (m.eyes||[]).forEach(e=>{
+    const sp=loadImg('assets/cut/'+e.f);if(!sp.complete||!sp.naturalWidth)return;
+    const[ecx,ecy,erx,ery,erot]=e.s,[px,py,pa,pb,pang]=e.p,lid=e.lid!=null;
+    const rx=Math.max(2,(erx-pa)*.8),ry=lid?ery*.28:Math.max(2,(ery-pb)*.8);
+    let dx=G.x*rx,dy=G.y*ry;
+    // 눈동자 중심이 흰자 밖으로 나가지 않게
+    const qx=(px+dx-ecx)/(erx*.8),qy=(py+dy-ecy)/(ery*.8),q=Math.hypot(qx,qy);
+    if(q>1){const bx=(px-ecx)/(erx*.8),by=(py-ecy)/(ery*.8);const k2=Math.max(0,Math.min(1,(1/q)));dx=ecx+qx*k2*erx*.8-px;dy=ecy+qy*k2*ery*.8-py}
+    cx2.save();cx2.translate(ox,oy);cx2.beginPath();
+    cx2.ellipse(ecx,ecy,erx,ery,erot*Math.PI/180,0,Math.PI*2);
+    cx2.moveTo(px+pa,py);cx2.ellipse(px,py,pa+1,pb+1,pang*Math.PI/180,0,Math.PI*2);cx2.clip();
+    if(lid){cx2.beginPath();cx2.rect(0,e.lid,m.w,m.h);cx2.clip()}
+    cx2.drawImage(sp,e.sx+dx,e.sy+dy);cx2.restore();
+  });
 }
 function resize(){}
 // 살아 있는 반응: 용수철(spring)로 눌림·튀어오름·기울임이 자연스럽게 되돌아온다. (평면 이미지라서 이동·회전·눌림/늘어남만 표현한다)
@@ -237,6 +265,13 @@ function update(t,dt){
   sy*=1-.1*I.pr+.04*Math.max(0,-I.hv)/380;sx*=1+.07*I.pr;
   ty+=I.hop;
   rz+=I.rot+I.nx*5*I.near;tx+=I.nx*5*I.near;
+  // 시선 목표: 마우스 > 방금 만진 곳 > 혼자 두리번
+  const R=cv.getBoundingClientRect(),ccx=R.left+R.width/2,ccy=R.top+R.height*.42;
+  if(I.ptr){G.tx=clamp((I.ptr[0]-ccx)/(R.width*.45),-1,1);G.ty=clamp((I.ptr[1]-ccy)/(R.height*.45),-1,1)}
+  else if(I.look&&t-I.look[2]<1.4){G.tx=clamp((I.look[0]-ccx)/(R.width*.45),-1,1);G.ty=clamp((I.look[1]-ccy)/(R.height*.45),-1,1)}
+  else if(t>G.next){const a=.5+P.T.a;G.next=t+(1.2+Math.random()*2.6)/a;const calm=Math.random()<.3;G.tx=calm?0:(Math.random()*2-1)*.9;G.ty=calm?0:(Math.random()*2-1)*.6+(P.T.v<0?.25:0)}
+  spr(G,'x','vx',G.tx,90,12,dt);spr(G,'y','vy',G.ty,90,12,dt);
+  drawChar();
   const s=P.size*(1+.03*I.near);
   cv.style.transform=`translate(${tx+P.x}px,${ty}px) rotate(${rz+P.rot}deg) scale(${sx*s},${sy*s})`;
   cv.style.opacity=(1-m.fade*.5*(1-(1+Math.sin(t*.9*sp))/2)).toFixed(2);
@@ -245,7 +280,7 @@ function update(t,dt){
 cv.style.transformOrigin='50% 88%';cv.style.touchAction='none';cv.style.cursor='pointer';
 addEventListener('pointermove',e=>{I.ptr=e.pointerType==='mouse'?[e.clientX,e.clientY]:null;if(I.down){I.dx=e.clientX-I.sx0;I.moved=Math.max(I.moved,Math.abs(I.dx))}});
 addEventListener('pointerleave',()=>{I.ptr=null});
-cv.addEventListener('pointerdown',e=>{I.down=true;I.sx0=e.clientX;I.dx=0;I.moved=0;I.t0=performance.now();try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointerdown',e=>{I.look=[e.clientX,e.clientY,performance.now()/1000];I.down=true;I.sx0=e.clientX;I.dx=0;I.moved=0;I.t0=performance.now();try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 const up=()=>{if(!I.down)return;const tap=I.moved<6&&performance.now()-I.t0<400;I.down=false;if(tap){I.hv=-420;I.prv=-5}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{I.down=false});
 let lastMs=0;

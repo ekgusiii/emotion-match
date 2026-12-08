@@ -3,7 +3,7 @@
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
 const $=id=>document.getElementById(id);
 const KEY='em_match';
-const IMG=n=>`assets/character_0${n}.png`;
+const IMG=n=>`assets/cut/char_0${n}.png`;
 const NAMES={1:'솜뭉치',2:'젤리별',3:'이끼덩이',4:'비구름',5:'별불꽃',6:'똬리'};
 const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 // 테스트용 사용자 (실제 사람이 아님)
@@ -47,7 +47,7 @@ const css=document.createElement('style');css.textContent=`
 #mt h2{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:6px 0 0;text-align:center}
 #mt p.s{font-size:13px;color:var(--mute);text-align:center;margin:4px 0 0}
 #mt .me{display:flex;flex-direction:column;align-items:center;gap:6px}
-#mt .me img{width:min(46vw,200px);aspect-ratio:1;object-fit:cover;border-radius:8%;mix-blend-mode:multiply}
+#mt .me img{width:min(46vw,200px);aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply}
 #mt .card{border:none;text-align:left;background:rgba(255,255,255,.75);border-radius:20px;padding:16px;font-family:inherit;font-size:14px;color:var(--ink);display:flex;flex-direction:column;gap:4px}
 #mt .card b{font-size:16px}#mt .card span{color:var(--mute);font-size:13px}
 #mt .btn{height:52px;border:none;border-radius:999px;background:#0b0b0b;color:#fff;font-size:15px;font-family:inherit;flex:none}
@@ -60,7 +60,7 @@ const css=document.createElement('style');css.textContent=`
 #mt .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #mt .u{border:none;background:rgba(255,255,255,.7);border-radius:20px;padding:10px 10px 12px;font-family:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 #mt .u:nth-child(2n){margin-top:22px}
-#mt .u img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;mix-blend-mode:multiply;animation:fl 4s ease-in-out infinite}
+#mt .u img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;mix-blend-mode:multiply;animation:fl 4s ease-in-out infinite}
 #mt .u:nth-child(3n) img{animation-delay:-1.3s}#mt .u:nth-child(3n+1) img{animation-delay:-2.6s}
 @keyframes fl{50%{transform:translateY(-5px)}}
 #mt .u b{font-size:14px}#mt .u i{font-style:normal;font-size:11px;color:var(--mute)}
@@ -74,7 +74,7 @@ const css=document.createElement('style');css.textContent=`
 #mt .msgs{flex:1;display:flex;flex-direction:column;gap:8px;overflow:auto}
 #mt .mg{max-width:80%;padding:10px 13px;border-radius:16px;background:rgba(255,255,255,.85);font-size:14px;line-height:1.45;align-self:flex-start}
 #mt .mg.mine{background:#0b0b0b;color:#fff;align-self:flex-end}#mt .mg small{display:block;font-size:11px;color:var(--mute);margin-bottom:2px}
-#mt .mem{display:flex;gap:8px;justify-content:center}#mt .mem img{width:56px;height:56px;object-fit:cover;border-radius:12px;mix-blend-mode:multiply}
+#mt .mem{display:flex;gap:8px;justify-content:center}#mt .mem img{width:56px;height:56px;object-fit:contain;border-radius:12px;mix-blend-mode:multiply}
 #mt .pulse{width:90px;height:90px;border-radius:50%;margin:10px auto;background:radial-gradient(circle,#c9b6ff,rgba(201,182,255,0));animation:pl 1.6s ease-in-out infinite}
 @keyframes pl{50%{transform:scale(1.5);opacity:.4}}
 `;
@@ -148,7 +148,7 @@ function draw(){
     <div class="row"><button class="btn g" style="flex:1" data-a="like">${liked?'♥ 공감했어요':'♡ 공감'}</button><button class="btn" style="flex:2" data-a="ask" ${sent?'disabled':''}>${sent?'신청을 보냈어요':'대화 신청'}</button></div>
     <p class="s">상대가 수락하기 전에는 대화가 열리지 않고, 개인정보는 보이지 않아요.</p>`);
   }else if(V==='reqs'){
-    const inc=INCOMING.map(U).map(u=>{const x=st.inc[u.id];return`<div class="card"><div class="row" style="align-items:center"><img src="${IMG(u.a)}" style="width:52px;height:52px;object-fit:cover;border-radius:12px;mix-blend-mode:multiply"><div style="flex:1"><b>${u.name}</b><br><span>${sim(m,u)}% 비슷해요</span></div></div>
+    const inc=INCOMING.map(U).map(u=>{const x=st.inc[u.id];return`<div class="card"><div class="row" style="align-items:center"><img src="${IMG(u.a)}" style="width:52px;height:52px;object-fit:contain;border-radius:12px;mix-blend-mode:multiply"><div style="flex:1"><b>${u.name}</b><br><span>${sim(m,u)}% 비슷해요</span></div></div>
       <span>${u.text}</span>${x?`<span>${x==='ok'?'수락했어요':'거절했어요'}</span>`:`<div class="row"><button class="chip" data-a="deny" data-v="${u.id}">거절</button><button class="chip on" data-a="accept" data-v="${u.id}">수락</button></div>`}</div>`}).join('');
     const snt=Object.entries(st.sent).map(([id,x])=>{const u=U(id);return`<button class="card" data-a="${x==='ok'?'room1':'noop'}" data-v="${id}"><b>${u.name}</b><span>${x==='ok'?'수락됐어요 · 대화 열기':'답을 기다리는 중 (체험용 자동 응답)'}</span></button>`}).join('')||'<p class="s">보낸 신청이 없어요</p>';
     root.innerHTML=shell('대화 신청함',`<b>받은 신청</b>${inc}<b>보낸 신청</b>${snt}`);
