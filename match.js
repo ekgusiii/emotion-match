@@ -106,11 +106,11 @@ const css=document.createElement('style');css.textContent=`
 #mt .orb .zd{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;background:var(--zd-off);box-shadow:0 0 0 2px var(--bg)}#mt .orb .zd.on{background:var(--accent)}#mt .orb .zd.me{background:var(--zd-on)}
 #mt .orb .zl{position:absolute;font-size:11px;letter-spacing:.02em;color:rgba(var(--ink-rgb),.5);transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
 #mt .orb .meo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:27%;border-radius:50%;background:var(--disc);box-shadow:0 0 0 10px var(--disc),0 0 0 11px rgba(var(--ink-rgb),.12)}
-#mt .orb .meo::before{content:'나의 감정';position:absolute;top:calc(100% + 18px);left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.14);background:rgba(var(--surf),.95);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap}
+#mt .orb .mel{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:2;padding:4px 12px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.14);background:rgba(var(--surf),.95);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
 #mt .orb .meo.hid{opacity:.5}#mt .orb .meo.hid::after{content:'';position:absolute;inset:-6%;border-radius:50%;border:1.5px dashed rgba(var(--ink-rgb),.25);pointer-events:none}
 #mt .orbu{position:absolute;border:none;background:none;padding:0;transform:translate(-50%,-50%);animation:drift 7s ease-in-out infinite;color:var(--ink);font-family:inherit}
-#mt .orbu::before{content:'';position:absolute;inset:-9%;border-radius:50%;background:var(--disc);border:1px solid rgba(var(--ink-rgb),.1);z-index:-1}
-#mt .orbu em{position:absolute;top:96%;left:50%;transform:translateX(-50%);padding:3px 9px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.12);background:rgba(var(--surf),.92);font-size:11px;font-weight:500;line-height:1.2;font-style:normal;white-space:nowrap;color:var(--ink)}
+#mt .orbu::before{content:'';position:absolute;inset:-5%;border-radius:50%;background:var(--disc);border:1px solid rgba(var(--ink-rgb),.1);z-index:-1}
+#mt .orbu em{position:absolute;top:94%;left:50%;transform:translateX(-50%);padding:3px 9px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.12);background:rgba(var(--surf),.92);font-size:11px;font-weight:500;line-height:1.2;font-style:normal;white-space:nowrap;color:var(--ink)}
 @keyframes drift{50%{transform:translate(calc(-50% + 4px),calc(-50% - 7px))}}
 @media (prefers-reduced-motion:reduce){#mt .orbu{animation:none}}
 #mt .sw small{display:block;font-size:12px;color:var(--mute);margin-top:3px}
@@ -160,6 +160,7 @@ const css=document.createElement('style');css.textContent=`
 #mt .chip.z{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 16px;font-weight:500}
 #mt .chip.z svg{width:16px;height:16px;flex:none}
 #mt .chip.z small{font-size:11px;opacity:.55}
+#mt .orbu em.up{top:auto;bottom:94%}#mt .orbu em.rt{top:50%;left:106%;transform:translateY(-50%)}#mt .orbu em.lt{top:50%;left:auto;right:106%;transform:translateY(-50%)}#mt .orbu em.off{visibility:hidden}
 #mt .loc{display:none}
 @media (min-width:1024px){
   #mt .loc{display:flex;position:fixed;left:28px;bottom:96px;z-index:3;align-items:center;gap:12px;min-width:290px;padding:14px 18px;border-radius:20px;background:rgba(var(--surf),.88);border:1px solid rgba(var(--ink-rgb),.1);box-shadow:0 6px 20px rgba(var(--shadow-rgb),.08);overflow:hidden}
@@ -178,11 +179,50 @@ const css=document.createElement('style');css.textContent=`
   #mt .ibt,#mt .av{width:38px;height:38px}
   #mt .bgart .s2{display:none}
 }
+@media (max-width:640px){
+  #mt .demo{margin:2px 16px 0;padding:4px 10px;font-size:11px;line-height:1.3;border-radius:10px}
+  #mt .bd{gap:6px;padding-top:6px}
+  #mt .lvh b{font-size:22px}#mt .lvh span{font-size:12.5px;margin-top:2px}
+  #mt .zr{gap:6px;flex-wrap:nowrap}
+  #mt .chip.z{height:36px;padding:0 11px;gap:5px;font-size:12.5px}#mt .chip.z svg{display:none}
+  #mt .pos{font-size:12px;margin:0!important}
+  #mt .gzr .chip{height:30px;padding:0 14px;font-size:12px}
+  #mt .orb{margin:0 auto;width:min(100%,max(280px,calc(100vh - 330px)))}
+}
 @media (max-width:400px){#mt .seg .st{display:none}#mt .seg button{padding:10px 16px;font-size:13px}#mt .chip.z{padding:0 12px;height:40px;font-size:12.5px}}
 `;
 const tcssv=document.createElement('style');tcssv.id='em-themes';tcssv.textContent=themeCSS();document.head.appendChild(tcssv);
 document.head.appendChild(css);
-const root=document.createElement('div');root.id='mt';applyTheme(root,DEFAULT_THEME);document.body.appendChild(root);new MutationObserver(()=>mountAll(root)).observe(root,{childList:true});
+const root=document.createElement('div');root.id='mt';applyTheme(root,DEFAULT_THEME);document.body.appendChild(root);new MutationObserver(()=>{mountAll(root);requestAnimationFrame(declutter)}).observe(root,{childList:true});
+// 표시 전용 겹침 보정: 캐릭터 좌표/유사도는 건드리지 않고, 이름표와 '나의 감정' 위치만 조정
+function declutter(){
+  const orb=root.querySelector('.orb');if(!orb)return;
+  const O=orb.getBoundingClientRect(),W=O.width;if(!W)return;
+  const rel=e=>{const r=e.getBoundingClientRect();return{l:r.left-O.left,t:r.top-O.top,r:r.right-O.left,b:r.bottom-O.top}};
+  const hit=(a,b,g)=>a.l<b.r+g&&b.l<a.r+g&&a.t<b.b+g&&b.t<a.b+g;
+  const us=[...orb.querySelectorAll('.orbu')],G=5;
+  us.forEach(u=>{const e=u.querySelector('em');if(e)e.classList.remove('up','rt','lt','off')});
+  const discs=us.map(u=>{const r=rel(u),g=(r.r-r.l)*.05;return{l:r.l-g,t:r.t-g,r:r.r+g,b:r.b+g,u}});
+  const M=rel(orb.querySelector('.meo')),mel=orb.querySelector('.mel');
+  const placed=[];
+  if(mel){
+    const ph=mel.offsetHeight||24,cs=[M.b+14,M.t-14-ph,M.b-ph*.7,M.t-ph*.3];let ok=false;
+    for(const c of cs){mel.style.top=c+'px';const r=rel(mel);if(!discs.some(d=>hit(r,d,2))){ok=true;break}}
+    if(!ok)mel.style.top=cs[2]+'px';
+    placed.push(rel(mel));
+  }
+  const area=[...discs,{...M,l:M.l-10,t:M.t-10,r:M.r+10,b:M.b+10,u:null},...[...orb.querySelectorAll('.zl')].map(z=>({...rel(z),u:null}))];
+  [...discs].sort((a,b)=>(b.r-b.l)-(a.r-a.l)).forEach(d=>{
+    const e=d.u.querySelector('em');if(!e)return;
+    for(const c of ['','up','rt','lt']){
+      e.classList.remove('up','rt','lt');if(c)e.classList.add(c);
+      const r=rel(e);
+      if(r.l>=0&&r.r<=W&&!area.some(x=>x!==d&&hit(r,x,0))&&!placed.some(p=>hit(r,p,G))){placed.push(r);return}
+    }
+    e.classList.remove('up','rt','lt');e.classList.add('off');
+  });
+}
+addEventListener('resize',()=>requestAnimationFrame(declutter));
 let V='live',stack=[],ctx={},timers=[],USER=null,PROF=null;
 const sb=window.sb;
 async function loadProf(){
@@ -459,7 +499,7 @@ const orbHTML=(m,L)=>{
   const zl=zs.map((z,i)=>{const an=-Math.PI/2+i*sw+sw/2;return`<span class="zl ${z.id===p.zone?'me':''}" style="left:${50+Math.cos(an)*43}%;top:${50+Math.sin(an)*43}%">${z.name} ${cn[z.id]||0}${z.id===p.zone?' · 내 위치':''}</span>`}).join('');
   const us=P.map(q=>{const sv=Math.pow(Math.min(1,Math.max(0,(q.sc-15)/55)),.9),w=9.5+12.9*sv,op=(.62+.38*sv).toFixed(2),dl=(hz(q.u.id+'d')*6).toFixed(1);
     return`<button class="orbu" data-a="orb" data-v="${q.u.id}" style="left:${50+q.x*50}%;top:${50+q.y*50}%;width:${w.toFixed(1)}%;opacity:${op};animation-delay:-${dl}s">${CV(q.u,'lite','100%')}<em>${q.u.name}</em></button>`}).join('');
-  return`<div class="orb">${wedge}${gz}<i style="width:44%;height:44%"></i><i style="width:76%;height:76%"></i><i style="width:100%;height:100%"></i>${zds}${zl}<div class="meo ${p.share?'':'hid'}">${CV(m,'full','100%')}</div>${us}</div>`;
+  return`<div class="orb">${wedge}${gz}<i style="width:44%;height:44%"></i><i style="width:76%;height:76%"></i><i style="width:100%;height:100%"></i>${zds}${zl}<div class="meo ${p.share?'':'hid'}">${CV(m,'full','100%')}</div><span class="mel">나의 감정</span>${us}</div>`;
 };
 const sheetHTML=(m)=>{
   const u=LV&&ctx.sel?LV.list.find(x=>String(x.id)===String(ctx.sel)):null;if(!u)return'';
@@ -489,7 +529,7 @@ const liveHTML=(m)=>{
   return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${ICO.users}${cnt}</span></div>
   <div class="row zr">${ZONES.map(z=>`<button class="chip z ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${zico(z.name)}${z.name} <small>${zc(L.list)[z.id]||0}</small></button>`).join('')}</div>
   <p class="s pos" style="margin:4px 0">${(()=>{const z=ZONES.find(x=>x.id===p.zone);return z?`내 위치 ${z.name} · 이 구역 ${zc(L.list)[z.id]||0}명 · 눌러서 위치 바꾸기`:'구역을 눌러 내 위치를 알려주세요'})()}</p>
-  ${(touch()||GZ.h!=null||GZ.off)&&!GZ.na?`<div class="row" style="justify-content:center"><button class="chip ${GZ.h!=null?'on':''}" data-a="gaze">시선 ${GZ.h!=null?'끄기':'켜기'}</button></div>${GZ.denied&&GZ.h==null&&!GZ.on?'<p class="s">설정에서 모션 및 방향 접근을 허용해 주세요</p>':''}`:''}
+  ${(touch()||GZ.h!=null||GZ.off)&&!GZ.na?`<div class="row gzr" style="justify-content:center"><button class="chip ${GZ.h!=null?'on':''}" data-a="gaze">시선 ${GZ.h!=null?'끄기':'켜기'}</button></div>${GZ.denied&&GZ.h==null&&!GZ.on?'<p class="s">설정에서 모션 및 방향 접근을 허용해 주세요</p>':''}`:''}
   ${orbHTML(m,L)}${locHTML()}<div id="sheetbox">${sheetHTML(m)}</div>
   <p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
   <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
