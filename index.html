@@ -128,7 +128,7 @@ details#opt .fld{margin-top:8px}
 <div class="scr" id="s3">
   <div id="read"></div>
   <div id="stage"><div class="cvw" id="cvw"><canvas id="fxb"></canvas><canvas id="cv"></canvas><div id="fx"></div><canvas id="fxc"></canvas><canvas id="fxn"></canvas></div></div>
-  <div id="nmrow"><div class="ln"><span class="pen">✎</span><input id="nm2" type="text" maxlength="24" autocomplete="off" aria-label="닉네임 (선택)"></div><small>닉네임 (선택)</small></div>
+  <div id="nmrow"><div class="ln"><span class="pen">✎</span><input id="nm2" type="text" maxlength="24" autocomplete="off" aria-label="닉네임 (선택)"></div><small>닉네임 · 눌러서 수정할 수 있어요</small></div>
   <div id="ctl"><div id="adj"></div><div class="chips" id="tools"></div></div>
 </div>
 
@@ -318,12 +318,17 @@ function ui(){
     $('s3').classList.add('on');$('q').textContent='감정을 읽는 중';$('read').innerHTML='';$('adj').innerHTML='';$('tools').innerHTML='';
   }else{
     $('s3').classList.add('on');$('q').textContent='당신의 감정이에요';$('sub').textContent='그대로 써도 좋아요';
-    $('nmrow').style.display='flex';$('next').textContent='이 감정으로 완성';$('next').disabled=false;
+    $('nmrow').style.display='flex';setAutoName();$('next').textContent='이 감정으로 완성';$('next').disabled=false;
     $('read').innerHTML=S.A.unknown?'<span>말로 옮기기 어려운 감정</span>':S.T.keys.slice(0,3).map(k=>`<span>${k}</span>`).join('');
     tools();
   }
   resize();
 }
+/* 닉네임 자동 배정: '느긋한 이끼덩이'처럼 형용사 + 캐릭터 이름. 직접 고치면 그 값을 써요 */
+const CN={1:'솜뭉치',2:'젤리별',3:'이끼덩이',4:'비구름',5:'별불꽃',6:'똬리'},ADJ=['느긋한','말랑한','조용한','반짝이는','포근한','수줍은','엉뚱한','나른한','몽글한','다정한','살랑이는','햇살 같은'];
+const autoName=()=>ADJ[Math.floor(Math.random()*ADJ.length)]+' '+(CN[S.P&&S.P.idx]||'감정');
+function setAutoName(){const n=$('nm2');if(!n.value||n.dataset.auto==='1'){n.value=autoName();n.dataset.auto='1'}}
+$('nm2').oninput=()=>{$('nm2').dataset.auto='0'};
 function check(){$('next').disabled=!(S.venue&&($('tx').value.trim()||S.kws.size));draftSave()}
 /* 공간 선택: 운영자가 등록한 목록에서 검색 (search_venues). 목록에 없으면 추가 요청 */
 let vTimer=0,vList=[];
@@ -426,7 +431,7 @@ function generate(){
   const iv=setInterval(()=>{i++;if(i<ph.length)$('sub').textContent=ph[i]},750);
   setTimeout(()=>{clearInterval(iv);S.step=2;ui()},2300);
 }
-function regen(){S.sd=newSeeds();S.ov=newOv();S.tool=null;rebuild();tools();replayGen(1200)}
+function regen(){S.sd=newSeeds();S.ov=newOv();S.tool=null;rebuild();if($('nm2').dataset.auto==='1')$('nm2').value=autoName();tools();replayGen(1200)}
 
 const TOOLS=[['color','색'],['shape','형태'],['face','표정'],['tex','질감'],['size','크기'],['motion','움직임'],['fx','효과']];
 const chipRow=(items,cur,k)=>items.map(([v,l])=>`<button class="chip sm ${cur===v?'on':''}" data-v="${v}"${k?` data-k="${k}"`:''}>${l}</button>`).join('');
@@ -469,7 +474,7 @@ function save(name){
     localStorage.setItem('em_chars',JSON.stringify(a));return true}catch(e){return false}
 }
 function finish(){
-  S.rec=-1;save($('nm2').value);draftClear();
+  S.rec=-1;if(!$('nm2').value.trim()){$('nm2').value=autoName();$('nm2').dataset.auto='1'}save($('nm2').value);draftClear();
   $('dstage').appendChild($('cvw'));
   $('dtx').textContent=($('tx').value.trim()||S.T.keys.slice(0,3).join(' · '))+(S.venue?'  —  '+S.venue.name:'');
   $('done').classList.add('show');resize();
@@ -480,7 +485,7 @@ $('meetgo').onclick=()=>{
   // 저장이 정상 완료된 경우에만 LIVE 로 이동
   if(!save($('nm2').value)){$('dmsg').textContent='저장하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 눌러주세요.';return}
   $('dmsg').textContent='';try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch()};
-$('again').onclick=()=>{closeDone();$('nm2').value='';$('tx').value='';S.venue=null;S.work=S.artist=S.note=null;['wk1','ar1','nt1'].forEach(i=>$(i).value='');$('opt').open=false;paintV();draftClear();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
+$('again').onclick=()=>{closeDone();$('nm2').value='';$('nm2').dataset.auto='1';$('tx').value='';S.venue=null;S.work=S.artist=S.note=null;['wk1','ar1','nt1'].forEach(i=>$(i).value='');$('opt').open=false;paintV();draftClear();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
 
 ui();requestAnimationFrame(loop);
 window.__S=S;
