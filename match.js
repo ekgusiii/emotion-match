@@ -1,11 +1,11 @@
 /* EMOTION MATCH — 체험용 모의 매칭 (서버 없음)
    - 다른 사용자는 모두 테스트용 가짜 데이터이며 화면마다 '체험용'으로 표시한다.
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
-import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796910000';
-import {simScore,SIM_NOTE} from './sim.js?v=1796910000';
+import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1796920000';
+import {simScore,SIM_NOTE} from './sim.js?v=1796920000';
 const $=id=>document.getElementById(id);
 const KEY='em_match';
-const IMG=n=>`assets/cut/char_${String(n).padStart(2,"0")}.webp?v=1796910000`;
+const IMG=n=>`assets/cut/char_${String(n).padStart(2,"0")}.webp?v=1796920000`;
 const NAMES=CNAME;
 const WORKS=['빛의 방','잠긴 정원','물이 되는 시간','낡은 의자','흐르는 벽'];
 // 테스트용 사용자 (실제 사람이 아님)
@@ -374,7 +374,7 @@ const tgl=(on,a,v)=>`<button class="tg ${on?'on':''}" data-a="${a}" ${v?`data-v=
 const orbHTML=(m,L)=>{
   const p=pr(),P=layout(L.list,m),zs=ZONES,N=zs.length+1,sw=Math.PI*2/N;
   const zl=zs.map((z,i)=>{const an=-Math.PI/2+i*sw+sw/2;return`<span class="zl" style="left:${50+Math.cos(an)*47}%;top:${50+Math.sin(an)*47}%">${z.name}</span>`}).join('');
-  const us=P.map(q=>{const sv=Math.min(1,Math.max(0,(q.sc-30)/60)),w=16+6.4*sv,op=(.78+.22*sv).toFixed(2),dl=(hz(q.u.id+'d')*6).toFixed(1);
+  const us=P.map(q=>{const sv=Math.pow(Math.min(1,Math.max(0,(q.sc-15)/55)),.9),w=9.5+12.9*sv,op=(.62+.38*sv).toFixed(2),dl=(hz(q.u.id+'d')*6).toFixed(1);
     return`<button class="orbu" data-a="orb" data-v="${q.u.id}" style="left:${50+q.x*50}%;top:${50+q.y*50}%;width:${w.toFixed(1)}%;opacity:${op};animation-delay:-${dl}s">${CV(q.u,'lite','100%')}<em>${q.u.name}</em></button>`}).join('');
   return`<div class="orb"><i style="width:44%;height:44%"></i><i style="width:76%;height:76%"></i><i style="width:100%;height:100%"></i>${zl}<div class="meo ${p.share?'':'hid'}">${CV(m,'full','100%')}</div>${us}</div>`;
 };
