@@ -503,6 +503,10 @@ function gzHandle(e){
 function gzStart(){if(GZ.on||typeof DeviceOrientationEvent==='undefined')return;GZ.on=true;GZ.na=false;GZ.off=false;
   addEventListener('deviceorientationabsolute',gzHandle,true);addEventListener('deviceorientation',gzHandle,true);
   clearTimeout(GZ.to);GZ.to=setTimeout(()=>{if(GZ.h==null){gzStop(true);if(!iosPerm())GZ.na=true;if(V==='live')draw()}},2500)}
+// 시선은 항상 자동으로 켜짐. iOS 는 권한 팝업에 사용자 탭이 필요해서 첫 탭에 한 번만 요청
+addEventListener('pointerdown',async()=>{if(V!=='live'||GZ.h!=null||!iosPerm()||GZ.asked)return;GZ.asked=true;
+  try{const r=await DeviceOrientationEvent.requestPermission();GZ.denied=r!=='granted'}catch(e){GZ.denied=true}
+  if(!GZ.denied){gzStop(true);gzStart()}if(V==='live')draw()},true);
 function gzStop(quiet){GZ.on=false;GZ.h=null;GZ.abs=false;clearTimeout(GZ.to);removeEventListener('deviceorientationabsolute',gzHandle,true);removeEventListener('deviceorientation',gzHandle,true);if(!quiet){GZ.off=true;if(V==='live')draw()}}
 async function gzToggle(){
   if(GZ.on){gzStop();return}
@@ -552,7 +556,7 @@ const liveHTML=(m)=>{
   return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${ICO.users}${cnt}</span></div>
   <div class="row zr">${ZONES.map(z=>`<button class="chip z ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${zico(z.name)}${z.name} <small>${zc(L.list)[z.id]||0}</small></button>`).join('')}</div>
   <p class="s pos" style="margin:4px 0">${(()=>{const z=ZONES.find(x=>x.id===p.zone);return z?`내 위치 ${z.name} · 이 구역 ${zc(L.list)[z.id]||0}명 · 눌러서 위치 바꾸기`:'구역을 눌러 내 위치를 알려주세요'})()}</p>
-  ${(touch()||GZ.h!=null||GZ.off)&&!GZ.na?`<div class="row gzr" style="justify-content:center"><button class="chip ${GZ.h!=null?'on':''}" data-a="gaze">시선 ${GZ.h!=null?'끄기':'켜기'}</button></div>${GZ.denied&&GZ.h==null&&!GZ.on?'<p class="s">설정에서 모션 및 방향 접근을 허용해 주세요</p>':''}`:''}
+  ${iosPerm()&&GZ.h==null&&!GZ.na?`<p class="s gzh">${GZ.denied?'설정에서 모션 및 방향 접근을 허용해 주세요':'화면을 한 번 탭하면 시선이 켜져요'}</p>`:''}
   ${orbHTML(m,L)}${locHTML()}<div id="sheetbox">${sheetHTML(m)}</div>
   <p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
   <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
