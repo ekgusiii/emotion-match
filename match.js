@@ -102,7 +102,7 @@ const css=document.createElement('style');css.textContent=`
 #mt .lvh{text-align:center}#mt .lvh b{display:block;font-size:17px;font-weight:600}#mt .lvh span{font-size:13px;color:var(--mute)}
 #mt .orb{position:relative;width:min(100%,460px);aspect-ratio:1;margin:2px auto;flex:none}
 #mt .orb i{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid rgba(var(--ink-rgb),.07);transform:translate(-50%,-50%);pointer-events:none}
-#mt .orb .wdg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#mt .orb .wdg path{fill:rgba(var(--accent-rgb),.09)}#mt .orb .zl.me{color:rgba(var(--ink-rgb),.8);font-weight:700}
+#mt .orb .wdg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#mt .orb .wdg path{fill:none;stroke:rgba(var(--accent-rgb),.55);stroke-width:2.5px;vector-effect:non-scaling-stroke;stroke-linecap:round}#mt .orb .gz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform-origin:50% 50%;transition:transform .12s linear}#mt .orb .zl.me{color:rgba(var(--ink-rgb),.8);font-weight:700}
 #mt .orb .zl{position:absolute;font-size:10px;color:rgba(var(--ink-rgb),.38);transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
 #mt .orb .meo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:27%}
 #mt .orb .meo.hid{opacity:.5}#mt .orb .meo.hid::after{content:'';position:absolute;inset:-6%;border-radius:50%;border:1.5px dashed rgba(var(--ink-rgb),.25);pointer-events:none}
@@ -374,16 +374,40 @@ function layout(list,m){
   P.forEach(p=>{const d=Math.hypot(p.x,p.y)||.001;if(d>.78){p.x*=.78/d;p.y*=.78/d}if(d<.36){p.x*=.36/d;p.y*=.36/d}p.r=Math.hypot(p.x,p.y)});
   return P.sort((a,b)=>b.r-a.r);
 }
+// --- 시선(방향) 콘: 기기 방향 센서(나침반)로 콘을 중앙 기준으로 회전. 화면용 표시일 뿐 매칭·배치와 무관.
+const GZ={h:null,on:false,na:false,off:false,denied:false,tried:false,abs:false,to:0,raf:0};
+const touch=()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}};
+const iosPerm=()=>typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function';
+function gzHandle(e){
+  let h=null;
+  if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;
+  else if(e.alpha!=null){const ab=e.absolute||e.type==='deviceorientationabsolute';if(ab)GZ.abs=true;if(ab||!GZ.abs)h=(360-e.alpha)%360}
+  if(h==null)return;
+  GZ.denied=false;
+  const p=GZ.h==null?h:GZ.h,d=(((h-p)%360)+540)%360-180;GZ.h=GZ.h==null?h:p+d*.35;
+  if(!GZ.raf)GZ.raf=requestAnimationFrame(()=>{GZ.raf=0;const el=document.querySelector('#mt .gz');if(el&&GZ.h!=null)el.style.transform=`rotate(${GZ.h.toFixed(1)}deg)`;else if(!el&&V==='live'&&pr().joined&&LV)draw()});
+}
+function gzStart(){if(GZ.on||typeof DeviceOrientationEvent==='undefined')return;GZ.on=true;GZ.na=false;GZ.off=false;
+  addEventListener('deviceorientationabsolute',gzHandle,true);addEventListener('deviceorientation',gzHandle,true);
+  clearTimeout(GZ.to);GZ.to=setTimeout(()=>{if(GZ.h==null){gzStop(true);if(!iosPerm())GZ.na=true;if(V==='live')draw()}},2500)}
+function gzStop(quiet){GZ.on=false;GZ.h=null;GZ.abs=false;clearTimeout(GZ.to);removeEventListener('deviceorientationabsolute',gzHandle,true);removeEventListener('deviceorientation',gzHandle,true);if(!quiet){GZ.off=true;if(V==='live')draw()}}
+async function gzToggle(){
+  if(GZ.on){gzStop();return}
+  GZ.denied=false;
+  if(iosPerm()){try{const r=await DeviceOrientationEvent.requestPermission();GZ.denied=r!=='granted'}catch(e){GZ.denied=true}}
+  gzStart();draw();
+}
 const tgl=(on,a,v)=>`<button class="tg ${on?'on':''}" data-a="${a}" ${v?`data-v="${v}"`:''}></button>`;
 const zc=l=>{const c={};l.forEach(u=>{c[u.zid]=(c[u.zid]||0)+1});return c};
 const orbHTML=(m,L)=>{
   const p=pr(),P=layout(L.list,m),zs=ZONES,N=zs.length+1,sw=Math.PI*2/N;
   const cn=zc(L.list),mi=zs.findIndex(z=>z.id===p.zone);
-  const wedge=mi<0?'':(()=>{const a0=-Math.PI/2+mi*sw,a1=a0+sw,pt=a=>`${50+Math.cos(a)*50} ${50+Math.sin(a)*50}`;return`<svg class="wdg" viewBox="0 0 100 100"><path d="M50 50 L${pt(a0)} A50 50 0 0 1 ${pt(a1)} Z"/></svg>`})();
+  const gz=GZ.h==null?'':`<svg class="gz" viewBox="0 0 100 100" style="transform:rotate(${GZ.h.toFixed(1)}deg)"><defs><radialGradient id="gzg" cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse"><stop offset=".18" style="stop-color:rgb(var(--accent-rgb));stop-opacity:.32"/><stop offset="1" style="stop-color:rgb(var(--accent-rgb));stop-opacity:.05"/></radialGradient></defs><path d="M50 50 L25 6.7 A50 50 0 0 1 75 6.7 Z" fill="url(#gzg)"/></svg>`;
+  const wedge=mi<0?'':(()=>{const a0=-Math.PI/2+mi*sw,a1=a0+sw,pt=a=>`${50+Math.cos(a)*49.4} ${50+Math.sin(a)*49.4}`;return`<svg class="wdg" viewBox="0 0 100 100"><path d="M${pt(a0)} A50 50 0 0 1 ${pt(a1)}"/></svg>`})();
   const zl=zs.map((z,i)=>{const an=-Math.PI/2+i*sw+sw/2;return`<span class="zl ${z.id===p.zone?'me':''}" style="left:${50+Math.cos(an)*47}%;top:${50+Math.sin(an)*47}%">${z.name} ${cn[z.id]||0}${z.id===p.zone?' · 내 위치':''}</span>`}).join('');
   const us=P.map(q=>{const sv=Math.pow(Math.min(1,Math.max(0,(q.sc-15)/55)),.9),w=9.5+12.9*sv,op=(.62+.38*sv).toFixed(2),dl=(hz(q.u.id+'d')*6).toFixed(1);
     return`<button class="orbu" data-a="orb" data-v="${q.u.id}" style="left:${50+q.x*50}%;top:${50+q.y*50}%;width:${w.toFixed(1)}%;opacity:${op};animation-delay:-${dl}s">${CV(q.u,'lite','100%')}<em>${q.u.name}</em></button>`}).join('');
-  return`<div class="orb">${wedge}<i style="width:44%;height:44%"></i><i style="width:76%;height:76%"></i><i style="width:100%;height:100%"></i>${zl}<div class="meo ${p.share?'':'hid'}">${CV(m,'full','100%')}</div>${us}</div>`;
+  return`<div class="orb">${wedge}${gz}<i style="width:44%;height:44%"></i><i style="width:76%;height:76%"></i><i style="width:100%;height:100%"></i>${zl}<div class="meo ${p.share?'':'hid'}">${CV(m,'full','100%')}</div>${us}</div>`;
 };
 const sheetHTML=(m)=>{
   const u=LV&&ctx.sel?LV.list.find(x=>String(x.id)===String(ctx.sel)):null;if(!u)return'';
@@ -407,10 +431,12 @@ const liveHTML=(m)=>{
     <button class="btn" data-a="join">LIVE 둘러보기</button><p class="s" id="lmsg">${ctx.msg||''}</p>`;
   }
   if(!L){setTimeout(poll,0);return`<h2>불러오는 중</h2><div class="pulse"></div>`}
+  if(!GZ.tried&&!GZ.on&&!GZ.na&&!GZ.off&&typeof DeviceOrientationEvent!=='undefined'){GZ.tried=true;setTimeout(gzStart,0)}
   const cnt=L.demo?'아직 실제 참여자가 없어요 · 체험용 사람들이에요':`지금 ${L.count}명이 보이고 있어요${FAKE_USERS?' · 체험용 포함':''}`;
   return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${cnt}</span></div>
   <div class="row" style="justify-content:center">${ZONES.map(z=>`<button class="chip ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${z.name} <small style="opacity:.55">${zc(L.list)[z.id]||0}</small></button>`).join('')}</div>
   <p class="s" style="margin:4px 0">${(()=>{const z=ZONES.find(x=>x.id===p.zone);return z?`내 위치 ${z.name} · 이 구역 ${zc(L.list)[z.id]||0}명 · 눌러서 위치 바꾸기`:'구역을 눌러 내 위치를 알려주세요'})()}</p>
+  ${(touch()||GZ.h!=null||GZ.off)&&!GZ.na?`<div class="row" style="justify-content:center"><button class="chip ${GZ.h!=null?'on':''}" data-a="gaze">시선 ${GZ.h!=null?'끄기':'켜기'}</button></div>${GZ.denied&&GZ.h==null&&!GZ.on?'<p class="s">설정에서 모션 및 방향 접근을 허용해 주세요</p>':''}`:''}
   ${orbHTML(m,L)}<div id="sheetbox">${sheetHTML(m)}</div>
   <p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
   <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
@@ -581,6 +607,7 @@ root.addEventListener('click',e=>{
   else if(a==='zone'){setPres({local:{zone:+v},db:{zone_id:+v}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
   else if(a==='share'){const on=!pr().share;setPres({local:{share:on},db:{share_location:on}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
   else if(a==='leave'){(async()=>{try{if(sb&&USER&&EXH)await sb.rpc('presence_leave_v',{p_venue:EXH.id})}catch(e){}stopBeat();blog('leave');st.pr=Object.assign(pr(),{joined:false});save();LV=null;ctx={};draw()})()}
+  else if(a==='gaze'){gzToggle()}
   else if(a==='orb'){ctx.sel=v;const sbx=$('sheetbox');if(sbx){sbx.innerHTML=sheetHTML(m);mountAll(root)}}
   else if(a==='orbno'){ctx.sel=null;const sbx=$('sheetbox');if(sbx)sbx.innerHTML=''}
   else if(a==='dbg')go('dbg',{});
