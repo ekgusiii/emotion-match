@@ -93,6 +93,7 @@ const css=document.createElement('style');css.textContent=`
 #mt .tg{width:52px;height:30px;border-radius:999px;border:none;background:rgba(var(--ink-rgb),.2);position:relative}
 #mt .tg::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--surf-solid);transition:.2s}
 #mt .tg.on{background:var(--on-bg)}#mt .tg.on::after{left:25px}
+#mt .bd.lv-live>:first-child{margin-top:auto}#mt .bd.lv-live>:last-child{margin-bottom:auto}
 #mt .msgs{flex:1;display:flex;flex-direction:column;gap:8px;overflow:auto}
 #mt .mg{max-width:80%;padding:10px 13px;border-radius:16px;background:rgba(var(--surf),.85);font-size:14px;line-height:1.45;align-self:flex-start}
 #mt .mg.mine{background:var(--on-bg);color:var(--on-ink);align-self:flex-end}#mt .mg small{display:block;font-size:11px;color:var(--mute);margin-bottom:2px}
