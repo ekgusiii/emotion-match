@@ -441,7 +441,7 @@ if(sb){
     if(USER&&localStorage.getItem('em_open_match'))enter()});
   sb.auth.onAuthStateChange(async(ev,ses)=>{USER=ses?ses.user:null;if(ev==='SIGNED_IN'){await loadProf();if(localStorage.getItem('em_open_match'))enter()}if(ev==='SIGNED_OUT'){PROF=null;RQ=null;RU={};LK=null;KNOWN=null}});
 }
-function enter(){root.classList.add('show');stack=[];ctx={};V=!USER?'login':(PROF&&PROF.nickname?'live':'nick');if(V==='live')localStorage.removeItem('em_open_match');draw();toLive();loadReq()}
+function enter(o){root.classList.add('show');stack=[];ctx={};V=!USER?'login':(PROF&&PROF.nickname?'live':'nick');if(V==='live')localStorage.removeItem('em_open_match');if(o&&o.start&&V==='live')V='mstart';draw();if(V==='live')toLive();loadReq()}
 const clr=()=>{timers.forEach(clearTimeout);timers=[]};
 const go=(v,c={},push=true)=>{if(push)stack.push([V,ctx]);V=v;ctx=c;draw()};
 const back=()=>{clr();const p=stack.pop();if(!p){root.classList.remove('show');return}V=p[0];ctx=p[1];draw()};
@@ -716,6 +716,29 @@ const accCard=(k,u,sub,a,v,badge)=>ctx.edit
   ?`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b><br><span>${sub}</span></div><button class="chip" data-a="hide" data-v="${k}">나가기</button></div></div>`
   :`<button class="card" data-a="${a}" data-v="${v}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b>${badge||''}<br><span>${sub}</span></div></div></button>`;
 const editBar=ks=>ks.length?`<div class="row" style="justify-content:flex-end">${ctx.edit&&ks.length>1?'<button class="chip" data-a="hideall" data-v="'+ks.join(',')+'">모두 나가기</button>':''}<button class="chip ${ctx.edit?'on':''}" data-a="tedit">${ctx.edit?'완료':'정리'}</button></div>`:'';
+// ===== 매칭 시작: 캐릭터 완성 직후 "나와 닮은 사람 찾기" (체험용 계산: 감정 키워드·작품 기준) =====
+const msPool=()=>{const seen={},out=[];[...(LV?LV.list.filter(u=>u.real&&!u.hidden):[]),...USERS].forEach(u=>{if(!seen[u.id]){seen[u.id]=1;out.push(u)}});return out};
+const msReason=(m,u,odd)=>{if(odd)return'결이 다른 사람도 한 명 섞었어요. 새로운 시선을 만날 수 있어요.';
+  const sh=Object.keys(m.w||{}).filter(k=>u.w&&u.w[k]);
+  if(sh.length&&m.work&&u.work===m.work)return`둘 다 '${u.work}' 앞에서 '${sh[0]}'을(를) 느꼈어요.`;
+  if(sh.length)return`둘 다 '${sh[0]}'을(를) 느꼈어요.`;
+  if(m.work&&u.work===m.work)return`둘 다 '${u.work}'이(가) 오래 남았어요.`;
+  return'감정의 결이 비슷해요.'};
+const msResult=(m)=>{const rk=msPool().map(u=>({u,s:sim(m,u)})).sort((a,b)=>b.s-a.s),n=rk.length,r=ctx.round||0;
+  if(ctx.mode==='group'){const i=(r*2)%Math.max(1,n-4),a=rk[i],b=rk[(i+1)%n],o=rk[Math.min(n-1,Math.floor(n/2)+r%3)];return{group:[a,b,o].filter(Boolean),odd:o&&o.u.id}}
+  return{solo:[0,1,2].map(k=>rk[(r*3+k)%n])}};
+const msCard=(m,x,odd)=>`<div class="card"><div class="row" style="align-items:center">${CV(x.u,"lite","52px")}<div style="flex:1"><b>${x.u.name}</b><br><span>${x.s}% 비슷해요 · 체험용 점수</span></div></div><span>${msReason(m,x.u,odd)}</span></div>`;
+const mstartHTML=(m)=>{
+  if(!ctx.mode)return shell('나와 닮은 사람 찾기',`<h2>누구와 만나볼까요?</h2><p class="s">같은 작품에서 비슷한 감정을 느낀 사람을 찾아드려요.</p>
+    <button class="card" data-a="mmode" data-v="solo"><b>한 명씩 만나기</b><span>가장 닮은 사람 3명을 보여줘요</span></button>
+    <button class="card" data-a="mmode" data-v="group"><b>작은 그룹으로 만나기</b><span>닮은 사람 둘과 결이 다른 한 명을 묶어줘요</span></button>
+    <button class="chip" data-a="tab" data-v="live" style="align-self:center">건너뛰고 레이더에서 둘러보기</button>`,true);
+  if(ctx.ms==='seek')return shell('나와 닮은 사람 찾기',`<h2>비슷한 감상을 찾는 중</h2><div class="pulse"></div><p class="s">감정 키워드와 작품을 맞춰보고 있어요</p>`,true);
+  const R=msResult(m);
+  const body=R.group?`<h2>이 3명이 어울려요</h2><p class="s">같이 이야기하면 좋을 그룹이에요.</p>${R.group.map(x=>msCard(m,x,x.u.id===R.odd)).join('')}
+    <button class="btn" data-a="mgroup" data-v="${R.group.map(x=>x.u.id).join(',')}">그룹 대화 시작</button>`
+   :`<h2>이 사람들과 닮았어요</h2>${R.solo.map(x=>msCard(m,x)+`<div class="row"><button class="chip" style="flex:1" data-a="mask" data-v="${x.u.id}">${st.sent[x.u.id]?'신청을 보냈어요':'대화 신청'}</button><button class="chip on" style="flex:1" data-a="room1" data-v="${x.u.id}">바로 대화</button></div>`).join('')}`;
+  return shell('나와 닮은 사람 찾기',`${body}<div class="row"><button class="chip" style="flex:1" data-a="mredo">마음에 안 들어요 · 다시 찾기</button><button class="chip" style="flex:1" data-a="tab" data-v="live">레이더에서 더 둘러보기</button></div>`,true)};
 // 가상 캐릭터(체험용)와의 신청·대화: 로그인(서버) 상태에서도 목록에 같이 보이도록 로컬 상태를 따로 읽는다
 const demoReq=()=>{const now=Date.now();st.sentAt=st.sentAt||{};let ch=0;
   Object.keys(st.sent).forEach(id=>{if(st.sent[id]==='wait'&&now-(st.sentAt[id]||0)>3500){st.sent[id]='ok';ch=1}});if(ch)save();
@@ -892,6 +915,8 @@ function draw0(){
     <div class="row"><button class="btn g" style="flex:1" data-a="like">${liked?'♥ 공감했어요':'♡ 공감'}</button><button class="btn" style="flex:2" data-a="ask" ${sent?'disabled':''}>${sent?'신청을 보냈어요':'대화 신청'}</button></div>
     <div class="row"><button class="btn g" style="flex:1" data-a="room1" data-v="${u.id}">바로 대화하기 · 체험용 캐릭터</button></div>
     <p class="s">상대가 수락하기 전에는 대화가 열리지 않고, 개인정보는 보이지 않아요.</p>`);
+  }else if(V==='mstart'){
+    root.innerHTML=mstartHTML(m);
   }else if(V==='reqs'&&SRV()){
     if(!RQ){loadReq().then(()=>{if(V==='reqs')draw()});root.innerHTML=shell('대화','<h2>불러오는 중</h2><div class="pulse"></div>',true,'chat');return}
     const card=(r,u,extra)=>`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","52px")}<div style="flex:1"><b>${u.name}</b>${Object.keys(u.w).length?`<br><span>${sim(m,u)}% 비슷해요</span>`:''}</div></div>${u.text?`<span>${u.text}</span>`:''}${r.message?`<span>"${esc(r.message)}"</span>`:''}${extra}</div>`;
@@ -999,6 +1024,10 @@ root.addEventListener('click',e=>{
   else if(a==='srvcancel'){b.disabled=true;sb.rpc('cancel_request',{p_request:v}).then(async({error})=>{if(error)throw error;await loadReq();draw()}).catch(er=>{ctx.msg=er.message||String(er);draw()})}
   else if(a==='mroom')openSrvRoom(v);
   else if(a==='tedit'){ctx.edit=!ctx.edit;draw()}
+  else if(a==='mmode'){ctx.mode=v;ctx.round=0;ctx.ms='seek';draw();timers.push(setTimeout(()=>{if(V==='mstart'){ctx.ms='res';draw()}},1900))}
+  else if(a==='mredo'){ctx.round=(ctx.round||0)+1;ctx.ms='seek';draw();timers.push(setTimeout(()=>{if(V==='mstart'){ctx.ms='res';draw()}},1200))}
+  else if(a==='mgroup'){const ids=v.split(',');ids.forEach(i=>{if(st.hid)delete st.hid['d:'+i]});save();openRoom(ids)}
+  else if(a==='mask'){const u=U(v);if(!u||st.sent[v])return;if(u.real){b.disabled=true;sendReq(u).then(()=>draw()).catch(er=>{ctx.msg=er.message||String(er);draw()})}else{if(st.hid)delete st.hid['d:'+v];st.sent[v]='wait';st.sentAt=st.sentAt||{};st.sentAt[v]=Date.now();save();draw();timers.push(setTimeout(()=>{st.sent[v]='ok';save();if(V==='mstart'||V==='reqs')draw()},3500))}}
   else if(a==='hide'||a==='hideall'){v.split(',').forEach(hideRoom);const wasRoom=V==='room';if(wasRoom){clr();stack=[];ctx={};V='reqs'}draw()}
   else if(a==='ask'){if(st.hid)delete st.hid['d:'+ctx.id];st.sent[ctx.id]='wait';st.sentAt=st.sentAt||{};st.sentAt[ctx.id]=Date.now();save();draw();const id=ctx.id;timers.push(setTimeout(()=>{st.sent[id]='ok';save();if(V==='user'||V==='reqs')draw()},3500))}
   else if(a==='accept'){if(st.hid)delete st.hid['d:'+v];st.inc[v]='ok';save();openRoom([v])}
@@ -1012,5 +1041,5 @@ root.addEventListener('click',e=>{
   else if(a==='pl'){ctx.pl=v;draw()}else if(a==='tm'){ctx.tm=v;draw()}
   else if(a==='meetok'){ctx.done=true;draw()}
 });
-export function openMatch(){if(sb)enter();else{stack=[];V='live';ctx={};root.classList.add('show');draw()}}
+export function openMatch(o){if(sb)enter(o);else{stack=[];V=(o&&o.start)?'mstart':'live';ctx={};root.classList.add('show');draw()}}
 window.openMatch=openMatch;

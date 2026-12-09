@@ -770,7 +770,7 @@ $('next').onclick=()=>{if(S.step===0)generate();else if(S.step===2)goLive()};
 function goLive(){
   if(!$('nm2').value.trim()){$('nm2').value=autoName();$('nm2').dataset.auto='1'}
   if(!save($('nm2').value)){const b=$('next');b.textContent='저장하지 못했어요 · 다시 눌러주세요';setTimeout(()=>{if(S.step===2)b.textContent='LIVE에서 사람 만나기'},2500);return}
-  draftClear();try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch()}
+  draftClear();try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch({start:true})}
 
 function vector(P){
   const T=P.T,m=P.m;
@@ -795,7 +795,7 @@ $('close').onclick=closeDone;
 $('meetgo').onclick=()=>{
   // 저장이 정상 완료된 경우에만 LIVE 로 이동
   if(!save($('nm2').value)){$('dmsg').textContent='저장하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 눌러주세요.';return}
-  $('dmsg').textContent='';try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch()};
+  $('dmsg').textContent='';try{localStorage.setItem('em_open_match','1')}catch(e){}if(window.openMatch)window.openMatch({start:true})};
 $('again').onclick=()=>{closeDone();$('nm2').value='';$('nm2').dataset.auto='1';$('tx').value='';S.venue=null;S.work=S.artist=S.note=null;['wk1','ar1','nt1'].forEach(i=>$(i).value='');$('opt').open=false;paintV();draftClear();S.kws.clear();document.querySelectorAll('#kw .chip').forEach(c=>c.classList.remove('on'));S.step=0;ui()};
 
 ui();requestAnimationFrame(loop);
@@ -803,6 +803,6 @@ window.__S=S;
 </script>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script type="module" src="match.js?v=1797100000"></script>
+<script type="module" src="match.js?v=1797105000"></script>
 </body>
 </html>
