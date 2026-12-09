@@ -283,6 +283,8 @@ const css=document.createElement('style');css.textContent=`
   #mt .bd.lv-live .lpanel .sw{padding-top:8px;margin-top:8px}
   #mt .bd.lv-live .lpanel>.row{margin-top:8px}
 }
+#mt .lpanel>.row .chip.gzb{border-color:rgba(var(--accent-rgb),.55);color:var(--accent);font-weight:600}
+@media (max-width:640px){#mt .gzh.gzd{display:block;font-size:11.5px;margin:0;padding:0 12px}}
 /* ===== LIVE 프리미엄 정리: 레이더 중심 위계 ===== */
 /* 구역 라벨: 테두리 안쪽에 붙여 정렬. 좌/우 라벨은 바깥 끝을 기준으로 안쪽으로 펼쳐서 잘리거나 점과 겹치지 않게 */
 #mt .orb .zl.r{transform:translate(-100%,-50%)}
@@ -356,7 +358,7 @@ function declutter(){
     for(const c of ['','up','rt','lt']){
       e.classList.remove('up','rt','lt');if(c)e.classList.add(c);
       const r=rel(e);
-      if(r.l>=0&&r.r<=W&&!area.some(x=>x!==d&&hit(r,x,0))&&!placed.some(p=>hit(r,p,G))){placed.push(r);return}
+      if(r.l>=0&&r.r<=W&&!area.some(x=>x!==d&&hit(r,x,x.u?0:7))&&!placed.some(p=>hit(r,p,G))){placed.push(r);return}
     }
     e.classList.remove('up','rt','lt');e.classList.add('off');
   });
@@ -620,10 +622,21 @@ function gzHandle(e){
 function gzStart(){if(GZ.on||typeof DeviceOrientationEvent==='undefined')return;GZ.on=true;GZ.na=false;GZ.off=false;
   addEventListener('deviceorientationabsolute',gzHandle,true);addEventListener('deviceorientation',gzHandle,true);
   clearTimeout(GZ.to);GZ.to=setTimeout(()=>{if(GZ.h==null){gzStop(true);if(!iosPerm())GZ.na=true;if(V==='live')draw()}},2500)}
-// 시선은 항상 자동으로 켜짐. iOS 는 권한 팝업에 사용자 탭이 필요해서 첫 탭에 한 번만 요청
-addEventListener('pointerdown',async()=>{if(V!=='live'||GZ.h!=null||!iosPerm()||GZ.asked)return;GZ.asked=true;
-  try{const r=await DeviceOrientationEvent.requestPermission();GZ.denied=r!=='granted'}catch(e){GZ.denied=true}
-  if(!GZ.denied){gzStop(true);gzStart()}if(V==='live')draw()},true);
+// 시선은 항상 자동으로 켜짐. iOS 는 권한 팝업이 '탭이 끝난 순간(click/touchend)'에서만 뜬다. pointerdown 에서 부르면 조용히 거부돼서 영영 안 켜졌다.
+// 제스처로 인정되지 않아 실패하면 '거부'로 기록하지 않고 다음 탭에서 다시 시도한다. 진짜 '거부' 응답일 때만 안내를 띄운다.
+let gzBusy=false;
+function gzEnable(force){
+  if(gzBusy||GZ.h!=null)return;
+  if(!force&&(GZ.asked||!iosPerm()))return;
+  gzBusy=true;GZ.denied=false;
+  const run=()=>{gzStop(true);gzStart()},done=()=>{gzBusy=false;if(V==='live')draw()};
+  if(iosPerm()){
+    let p;try{p=DeviceOrientationEvent.requestPermission()}catch(e){gzBusy=false;return}
+    p.then(r=>{GZ.asked=true;if(r==='granted')run();else GZ.denied=true}).catch(()=>{}).finally(done);
+  }else{run();done()}
+}
+addEventListener('click',()=>{if(V==='live')gzEnable(false)},true);
+addEventListener('touchend',()=>{if(V==='live')gzEnable(false)},true);
 function gzStop(quiet){GZ.on=false;GZ.h=null;GZ.abs=false;clearTimeout(GZ.to);removeEventListener('deviceorientationabsolute',gzHandle,true);removeEventListener('deviceorientation',gzHandle,true);if(!quiet){GZ.off=true;if(V==='live')draw()}}
 async function gzToggle(){
   if(GZ.on){gzStop();return}
@@ -681,11 +694,11 @@ const liveHTML=(m)=>{
   return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${cnt?ICO.users+cnt:""}</span></div>
   <div class="row zr">${ZONES.map(z=>`<button class="chip z ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${zico(z.name)}${z.name} <small>${zc(L.list)[z.id]||0}</small></button>`).join('')}</div>
   <p class="s pos" style="margin:4px 0">${(()=>{const z=ZONES.find(x=>x.id===p.zone);return z?`내 위치 ${z.name} · 이 구역 ${zc(L.list)[z.id]||0}명 · 눌러서 위치 바꾸기`:'구역을 눌러 내 위치를 알려주세요'})()}</p>
-  ${iosPerm()&&GZ.h==null&&!GZ.na?`<p class="s gzh">${GZ.denied?'설정에서 모션 및 방향 접근을 허용해 주세요':'화면을 한 번 탭하면 시선이 켜져요'}</p>`:''}
+  ${iosPerm()&&GZ.h==null&&!GZ.na?`<p class="s gzh${GZ.denied?' gzd':''}">${GZ.denied?'방향 접근이 꺼져 있어요. Safari를 완전히 닫았다가 다시 열어 허용해 주세요':'화면을 한 번 탭하면 시선이 켜져요'}</p>`:''}
   <div class="orbw">${orbHTML(m,L)}</div><div id="sheetbox">${sheetHTML(m)}</div>
   <div class="lpanel">${locHTML()}<p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
   <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
-  <div class="row" style="justify-content:center"><button class="chip" data-a="dbg">${ICO.live}연결 점검</button><button class="chip" data-a="leave">${ICO.exit}참여 종료</button></div></div>${WIDE.matches?nbrHTML(m,L):''}`;
+  <div class="row" style="justify-content:center">${touch()&&GZ.h==null&&!GZ.na&&typeof DeviceOrientationEvent!=='undefined'?`<button class="chip gzb" data-a="gazeon">${ICO.disc}${GZ.denied?'방향 허용 필요':'방향 켜기'}</button>`:''}<button class="chip" data-a="dbg">${ICO.live}연결 점검</button><button class="chip" data-a="leave">${ICO.exit}참여 종료</button></div></div>${WIDE.matches?nbrHTML(m,L):''}`;
 };
 const hms=t=>new Date(t).toLocaleTimeString('ko-KR',{hour12:false});
 const dbgHTML=()=>{
@@ -873,6 +886,7 @@ root.addEventListener('click',e=>{
   else if(a==='share'){const on=!pr().share;setPres({local:{share:on},db:{share_location:on}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
   else if(a==='leave'){(async()=>{try{if(sb&&USER&&EXH)await sb.rpc('presence_leave_v',{p_venue:EXH.id})}catch(e){}stopBeat();blog('leave');st.pr=Object.assign(pr(),{joined:false});save();LV=null;ctx={};draw()})()}
   else if(a==='gaze'){gzToggle()}
+  else if(a==='gazeon'){gzEnable(true)}
   else if(a==='orb'){ctx.sel=v;const sbx=$('sheetbox');if(sbx){sbx.innerHTML=sheetHTML(m);mountAll(root)}}
   else if(a==='orbno'){ctx.sel=null;const sbx=$('sheetbox');if(sbx)sbx.innerHTML=''}
   else if(a==='dbg')go('dbg',{});
