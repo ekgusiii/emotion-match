@@ -1,7 +1,7 @@
 /* EMOTION MATCH — 체험용 모의 매칭 (서버 없음)
    - 다른 사용자는 모두 테스트용 가짜 데이터이며 화면마다 '체험용'으로 표시한다.
    - 실제 다중 사용자 연결은 README 의 '실제 서비스 구조' 참고. */
-import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1797130200';
+import {mountAll,motionOf,defaultOv,autoFx,CNAME} from './charview.js?v=1797130400';
 import {simScore,SIM_NOTE} from './sim.js?v=1796930000';
 import {themeCSS,applyTheme,DEFAULT_THEME} from './themes.js?v=1796960000';
 const $=id=>document.getElementById(id);
