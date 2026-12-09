@@ -18,12 +18,27 @@ const PC=new Map();
 function blurData(src,w,h,div){const sm=document.createElement('canvas');sm.width=Math.max(2,w/div|0);sm.height=Math.max(2,h/div|0);
   const g=sm.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,sm.width,sm.height);
   const bg=document.createElement('canvas');bg.width=w;bg.height=h;const q=bg.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(sm,0,0,w,h);return q.getImageData(0,0,w,h).data}
+// 편집 화면에서만 켠다: 슬라이더를 끄는 동안은 절반 해상도로 즉시 보여주고, 손을 멈추면 원본 해상도로 다시 계산한다.
+let INTERIM=false;export const setInterim=v=>{INTERIM=!!v};
+const PEND=new Map();
 export function getProc(id,o){
   const key=[id,o.hue,o.sat,o.lit,o.tex,o.ta].join('|');
   const hit=PC.get(key);if(hit){PC.delete(key);PC.set(key,hit);return hit}
+  const heavy=o.hue||o.sat!==1||o.lit!==1||(o.tex!=='none'&&o.ta>0);
+  if(!INTERIM||!heavy)return buildProc(id,o,0,key);
+  const fk=key+'|f',fh=PC.get(fk);
+  const pd=PEND.get(id);
+  if(!pd||pd.key!==key){
+    if(pd)clearTimeout(pd.t);
+    const oc={hue:o.hue,sat:o.sat,lit:o.lit,tex:o.tex,ta:o.ta};
+    PEND.set(id,{key,t:setTimeout(()=>{buildProc(id,oc,0,key);PEND.delete(id)},170)});
+  }
+  return fh||buildProc(id,o,.5,fk);
+}
+function buildProc(id,o,sc,key){
   const m=CUT[id],im=loadImg(srcOf(id));
   if(!im.complete||!im.naturalWidth)return null;
-  const S=Math.max(1,Math.round(im.naturalWidth/m.w)),w=m.w*S,h=m.h*S,cvs=document.createElement('canvas');cvs.width=w;cvs.height=h;
+  const S=sc||Math.max(1,Math.round(im.naturalWidth/m.w)),w=Math.round(m.w*S),h=Math.round(m.h*S),cvs=document.createElement('canvas');cvs.width=w;cvs.height=h;
   const g=cvs.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);
   const col=o.hue||o.sat!==1||o.lit!==1,tex=o.tex!=='none'&&o.ta>0;
   if(col||tex){
@@ -284,7 +299,7 @@ function drawFace(g,m,ov,G,blink,ox,oy,off){
 export function drawChar(cv,id,ov,t,st){
   const m=CUT[id],pr=getProc(id,ov);if(!pr)return false;
   const N=Math.round(Math.max(m.w,m.h)*(id===5?1.35:1.1));
-  const SC=pr.S||1;if(cv.width!==N*SC){cv.width=N*SC;cv.height=N*SC}
+  const SC=pr.S||1,CWd=Math.round(N*SC);if(cv.width!==CWd){cv.width=CWd;cv.height=CWd}
   const g=cv.getContext('2d'),ox=Math.round((N-m.w)/2),oy=Math.round(N*.95-m.h),S=st.sig||{};
   g.setTransform(SC,0,0,SC,0,0);g.clearRect(0,0,N,N);
   const jl=ov.jelly,jk=S.jel,
