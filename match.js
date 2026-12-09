@@ -304,6 +304,23 @@ const css=document.createElement('style');css.textContent=`
   #mt .bd.lv-live{grid-template-columns:230px minmax(0,1fr);column-gap:20px;padding:14px 32px 8px}
   #mt .mtop{padding:18px 32px 0}
 }
+/* 제목(전시장 이름)을 헤더 쪽으로 올림 */
+@media (min-width:1024px){
+  #mt .mtop{padding-top:16px}
+  #mt .bd.lv-live{padding-top:0;row-gap:12px}
+  #mt .bd.lv-live .lvh{margin-top:-6px!important}
+}
+/* 낮은 창(≈720px 이하): 시안 B — 좌우 200px 칸, 컴팩트 카드, 슬림 내비 */
+@media (min-width:1024px) and (max-height:720px){
+  #mt .bd.lv-live{grid-template-columns:230px minmax(0,1fr) 230px;row-gap:10px;padding-top:0}
+  #mt .bd.lv-live .lvh b{font-size:28px}
+  #mt .bd.lv-live .chip.z{height:38px;font-size:14px;padding:0 18px}
+  #mt .wr{padding:7px 6px}#mt .wr .pn{width:32px;height:32px}
+  #mt .wr b{font-size:13px}#mt .wx{display:none}
+  #mt .nav{width:min(62vw,760px);margin-bottom:12px}
+  #mt .nav button{height:48px;font-size:16px}
+  #sheetbox .sheet{bottom:92px}
+}
 @media (min-width:1024px) and (max-height:780px){
   #mt .bd.lv-live .chip.z{height:44px;font-size:15px}
   #mt .bd.lv-live .lvh b{font-size:32px}
