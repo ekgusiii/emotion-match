@@ -229,6 +229,47 @@ const css=document.createElement('style');css.textContent=`
   #mt .bd.lv-live .lpanel>.row .chip{height:30px}
 }
 
+/* ===== LIVE 프리미엄 정리: 레이더 중심 위계 ===== */
+/* 구역 라벨: 테두리 안쪽에 붙여 정렬. 좌/우 라벨은 바깥 끝을 기준으로 안쪽으로 펼쳐서 잘리거나 점과 겹치지 않게 */
+#mt .orb .zl.r{transform:translate(-100%,-50%)}
+#mt .orb .zl.l{transform:translate(0,-50%)}
+#mt .orb .zl small{font-size:.86em;font-weight:600;color:var(--accent);margin-left:6px;letter-spacing:0}
+#mt .orb .zl.me{display:block;padding:3px 10px;border-radius:999px;background:rgba(var(--accent2-rgb),.38);border:1px solid rgba(var(--accent-rgb),.5);color:var(--ink)}
+/* 중앙 캐릭터: 더 크게 + 부드러운 후광으로 다른 참여자와 구분 */
+#mt .orb .meo{width:30%}
+#mt .orb .meo canvas{position:relative}
+#mt .orb .meo::before{content:'';position:absolute;inset:-16%;border-radius:50%;background:radial-gradient(circle,rgba(var(--accent2-rgb),.5) 0%,rgba(var(--accent2-rgb),.18) 55%,rgba(var(--accent2-rgb),0) 72%);pointer-events:none}
+/* 하단 내비 배지: 글자를 가리지 않게 라벨 오른쪽 위로 */
+#mt .nav u{top:8px;left:calc(50% + 26px)}
+/* 하단 패널: 레이더보다 한 단계 조용하게 (그림자 약하게, 스위치는 포인트 컬러) */
+#mt .lpanel{box-shadow:0 2px 10px rgba(var(--shadow-rgb),.05);background:rgba(var(--surf),.82)}
+#mt .lpanel .tg.on{background:var(--accent)}
+@media (max-width:640px){
+  /* 배경 장식: 모서리에 하나만. 레이더 외곽선과 내비 뒤로는 안 들어오게 */
+  #mt .bgart .s2,#mt .bgart .s3,#mt .bgart .s4,#mt .bgart .s5,#mt .bgart .ln{display:none}
+  #mt .bgart .s1{left:auto;right:-16%;top:-6%;width:150px;opacity:.42;transform:scaleX(-1)}
+  /* 터치 영역: 구역 칩과 패널 칩을 44pt 근처로 */
+  #mt .chip.z{height:42px}
+  #mt .bd.lv-live .lpanel>.row .chip{height:36px}
+  #mt .bd.lv-live .lpanel{padding:10px 14px}
+  #mt .bd.lv-live .lvh b{font-size:23px}
+  #mt .orb .zl{font-size:11.5px}
+  #mt .orb .zl small{display:none}
+}
+@media (max-width:640px) and (min-height:800px){
+  #mt .bd.lv-live .lvh{margin-top:12px}
+  #mt .bd.lv-live .zr{margin-bottom:10px}
+  #mt .bd.lv-live .lpanel{padding:12px 16px}
+  #mt .bd.lv-live .lpanel>.row{margin-top:8px}
+  #mt .bd.lv-live .lpanel>.row .chip{height:38px}
+}
+@media (max-width:640px) and (max-height:700px){
+  #mt .chip.z{height:38px}
+  #mt .bd.lv-live .lpanel{padding:8px 14px}
+  #mt .bd.lv-live .lpanel>.row .chip{height:30px}
+  #mt .bd.lv-live .lvh b{font-size:22px}
+}
+
 `;
 const tcssv=document.createElement('style');tcssv.id='em-themes';tcssv.textContent=themeCSS();document.head.appendChild(tcssv);
 document.head.appendChild(css);
@@ -250,6 +291,11 @@ function declutter(){
     if(!ok)mel.style.top=cs[2]+'px';
     placed.push(rel(mel));
   }
+  // 구역 라벨: 캐릭터와 겹치면 링을 따라 위아래로 살짝 비켜 앉힌다 (표시만 조정)
+  [...orb.querySelectorAll('.zl')].forEach(z=>{z.style.marginTop='';let best=0;
+    for(const dy of [0,-12,12,-24,24,-36,36]){z.style.marginTop=dy+'px';const r=rel(z);
+      if(r.l>=0&&r.r<=W&&!discs.some(d=>hit(r,d,2))&&!hit(r,M,0)&&!placed.some(p=>hit(r,p,2))){best=dy;break}}
+    z.style.marginTop=best+'px'});
   const area=[...discs,{...M,l:M.l-10,t:M.t-10,r:M.r+10,b:M.b+10,u:null},...[...orb.querySelectorAll('.zl')].map(z=>({...rel(z),u:null}))];
   [...discs].sort((a,b)=>(b.r-b.l)-(a.r-a.l)).forEach(d=>{
     const e=d.u.querySelector('em');if(!e)return;
@@ -540,7 +586,7 @@ const orbHTML=(m,L)=>{
   const wedge=mi<0?'':(()=>{const a0=-Math.PI/2+mi*sw,a1=a0+sw,pt=a=>`${50+Math.cos(a)*49.4} ${50+Math.sin(a)*49.4}`;return`<svg class="wdg" viewBox="0 0 100 100"><path class="fl" d="M50 50 L${pt(a0)} A49.4 49.4 0 0 1 ${pt(a1)} Z"/><path d="M${pt(a0)} A50 50 0 0 1 ${pt(a1)}"/></svg>`})();
   const spk=`<svg class="spk" viewBox="0 0 100 100">${Array.from({length:N},(_,i)=>{const a=-Math.PI/2+i*sw;return`<path d="M50 50 L${50+Math.cos(a)*49.4} ${50+Math.sin(a)*49.4}"/>`}).join('')}</svg>`;
   const zds=zs.map((z,i)=>{const an=-Math.PI/2+i*sw+sw/2,c=cn[z.id]||0,mine=z.id===p.zone,d=mine?13:c?8+Math.min(c,5):7;return`<b class="zd ${mine?'me':c?'on':''}" style="left:${50+Math.cos(an)*50}%;top:${50+Math.sin(an)*50}%;width:${d}px;height:${d}px"></b>`}).join('');
-  const zl=zs.map((z,i)=>{const an=-Math.PI/2+i*sw+sw/2;return`<span class="zl ${z.id===p.zone?'me':''}" style="left:${50+Math.cos(an)*43}%;top:${50+Math.sin(an)*43}%">${z.name} ${cn[z.id]||0}${z.id===p.zone?' · 내 위치':''}</span>`}).join('');
+  const zl=zs.map((z,i)=>{const an=-Math.PI/2+i*sw+sw/2,c=Math.cos(an),sd=c>.35?'r':c<-.35?'l':'c',rad=sd==='c'?42:47;return`<span class="zl ${sd} ${z.id===p.zone?'me':''}" style="left:${50+c*rad}%;top:${50+Math.sin(an)*rad}%">${z.name} ${cn[z.id]||0}${z.id===p.zone?'<small>내 위치</small>':''}</span>`}).join('');
   const us=P.map(q=>{const sv=Math.pow(Math.min(1,Math.max(0,(q.sc-15)/55)),.9),w=9.5+12.9*sv,op=(.62+.38*sv).toFixed(2),dl=(hz(q.u.id+'d')*6).toFixed(1);
     return`<button class="orbu" data-a="orb" data-v="${q.u.id}" style="left:${50+q.x*50}%;top:${50+q.y*50}%;width:${w.toFixed(1)}%;opacity:${op};animation-delay:-${dl}s">${CV(q.u,'lite','100%')}<em>${q.u.name}</em></button>`}).join('');
   return`<div class="orb">${wedge}${spk}${gz}<i style="width:44%;height:44%"></i><i style="width:76%;height:76%"></i><i style="width:100%;height:100%"></i>${zds}${zl}<div class="meo ${p.share?'':'hid'}">${CV(m,'full','100%')}</div><span class="mel">나의 감정</span>${us}</div>`;
