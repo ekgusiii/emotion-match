@@ -63,7 +63,7 @@ const css=document.createElement('style');css.textContent=`
 #mt .hd{display:flex;align-items:center;gap:10px;padding:12px 16px 4px;flex:none}
 #mt .hd b{flex:1;text-align:center;font-size:15px;font-weight:600;margin-right:36px}
 #mt .bk{width:36px;height:36px;border:none;border-radius:50%;background:rgba(var(--surf),.7);font-size:16px}
-#mt .demo{margin:6px 16px 0;padding:7px 12px;border-radius:12px;background:rgba(var(--ink-rgb),.06);font-size:12px;color:var(--mute);text-align:center;flex:none}
+#mt .demo{display:none!important;margin:6px 16px 0;padding:7px 12px;border-radius:12px;background:rgba(var(--ink-rgb),.06);font-size:12px;color:var(--mute);text-align:center;flex:none}
 #mt .bd{flex:1;min-height:0;overflow:auto;padding:14px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 #mt h2{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:6px 0 0;text-align:center}
 #mt p.s{font-size:13px;color:var(--mute);text-align:center;margin:4px 0 0}
@@ -146,12 +146,13 @@ const css=document.createElement('style');css.textContent=`
 #mt .bgart .dots{right:3%;top:20%;width:130px;opacity:.55}#mt .bgart .dots circle{fill:var(--accent)}
 #mt .bgart .cap{position:absolute;left:28px;top:34%;font:500 10px/2 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:rgba(var(--ink-rgb),.55)}
 #mt .bgart::after{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .12 0 0 0 0 .1 0 0 0 0 .08 0 0 0 .9 -.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");opacity:calc(var(--grain) * 4)}
-#mt .mtop{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;width:100%;max-width:1280px;margin:0 auto;padding:16px 24px 4px}
+#mt .mtop{flex:none;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;width:100%;max-width:1280px;margin:0 auto;padding:16px 24px 4px}
 #mt .brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;min-width:0}
 #mt .brand svg{width:34px;height:34px;flex:none}
 #mt .tr{display:flex;align-items:center;gap:10px;justify-self:end}
 #mt .ibt,#mt .av{width:42px;height:42px;border-radius:50%;border:1px solid rgba(var(--ink-rgb),.14);background:rgba(var(--surf),.7);padding:0;display:flex;align-items:center;justify-content:center;position:relative;flex:none}
 #mt .ibt svg{width:21px;height:21px}
+#mt .ibt.on{background:var(--on-bg);color:var(--on-ink);border-color:transparent}
 #mt .ibt u{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--badge);text-decoration:none}
 #mt .av{overflow:hidden;padding:4px}#mt .av canvas{display:block;width:100%}
 #mt .bd.lv-live,#mt .bd.lv-disc{width:100%;max-width:1080px;margin:0 auto}
@@ -531,7 +532,7 @@ const sheetHTML=(m)=>{
   const u=LV&&ctx.sel?LV.list.find(x=>String(x.id)===String(ctx.sel)):null;if(!u)return'';
   return`<div class="sheet"><div style="display:flex;gap:12px;align-items:center">${CV(u,'lite','64px')}<div style="flex:1;min-width:0"><b>${u.name}</b>${u.cname?` <span class="tag">${u.cname}</span>`:''}<div class="row" style="gap:4px;margin-top:4px">${kwsOf(u)}</div></div></div>
   <p>${u.text?u.text:'<span style="color:var(--mute)">감상은 비공개예요</span>'}</p>
-  <div class="row" style="align-items:center"><span class="tag">${u.zname||'구역 미공개'}</span>${u.demo?'<span class="tag">체험용</span>':''}${u.accept===false?'<span class="tag">대화 신청 받지 않음</span>':''}</div>
+  <div class="row" style="align-items:center"><span class="tag">${u.zname||'구역 미공개'}</span>${u.accept===false?'<span class="tag">대화 신청 받지 않음</span>':''}</div>
   <div class="row"><button class="chip" data-a="orbno">닫기</button><button class="chip on" data-a="user" data-v="${u.id}">감상 보기 · 대화 신청</button></div></div>`;
 };
 const locHTML=()=>{const z=ZONES.find(x=>x.id===pr().zone);return`<div class="loc"><span class="pn">${ICO.pin}</span><div><b>${z?z.name:'구역을 선택해 주세요'}</b><small><span class="lt">${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'} · </span>이 구역 ${(z&&LV&&zc(LV.list)[z.id])||0}명</small></div></div>`};
@@ -551,8 +552,8 @@ const liveHTML=(m)=>{
   }
   if(!L){setTimeout(poll,0);return`<h2>불러오는 중</h2><div class="pulse"></div>`}
   if(!GZ.tried&&!GZ.on&&!GZ.na&&!GZ.off&&typeof DeviceOrientationEvent!=='undefined'){GZ.tried=true;setTimeout(gzStart,0)}
-  const cnt=L.demo?'아직 실제 참여자가 없어요 · 체험용 사람들이에요':`현재 <em>${L.count}</em>명이 이곳에 있어요${FAKE_USERS?' · 체험용 포함':''}`;
-  return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${ICO.users}${cnt}</span></div>
+  const cnt=L.demo?'':`현재 <em>${L.count}</em>명이 이곳에 있어요`;
+  return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><span>${cnt?ICO.users+cnt:""}</span></div>
   <div class="row zr">${ZONES.map(z=>`<button class="chip z ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${zico(z.name)}${z.name} <small>${zc(L.list)[z.id]||0}</small></button>`).join('')}</div>
   <p class="s pos" style="margin:4px 0">${(()=>{const z=ZONES.find(x=>x.id===p.zone);return z?`내 위치 ${z.name} · 이 구역 ${zc(L.list)[z.id]||0}명 · 눌러서 위치 바꾸기`:'구역을 눌러 내 위치를 알려주세요'})()}</p>
   ${iosPerm()&&GZ.h==null&&!GZ.na?`<p class="s gzh">${GZ.denied?'설정에서 모션 및 방향 접근을 허용해 주세요':'화면을 한 번 탭하면 시선이 켜져요'}</p>`:''}
@@ -584,6 +585,7 @@ const ICO={
   bell:SV('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>'),
   live:SV('<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>'),
   chat:SV('<path d="M4 5h16v11H9l-5 4z"/>'),
+  disc:SV('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
   me:SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
   exit:SV('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'),
   bars:SV('<path d="M6 20v-8M12 20V5M18 20v-6"/>')
@@ -594,7 +596,7 @@ const ART=`<div class="bgart" aria-hidden="true"><svg class="s1" viewBox="0 0 30
 
 const navHTML=t=>{const n=badgeN();return`<nav class="nav">${NAV.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}">${ICO[k==='my'?'me':k]}<span>${l}</span>${k==='chat'&&n?`<u>${n}</u>`:''}</button>`).join('')}</nav>`};
 const segHTML=x=>`<div class="seg"><span class="st"><i></i>LIVE</span><button class="${x==='live'?'on':''}" data-a="seg" data-v="live">LIVE MATCHING</button><button class="${x==='disc'?'on':''}" data-a="seg" data-v="disc">DISCOVER</button></div>`;
-const topHTML=sub=>{const m=me(),n=badgeN();return`<div class="mtop"><div class="brand">${LOGO}<b>EMOTION MATCH</b></div>${segHTML(sub)}<div class="tr"><button class="ibt" data-a="tab" data-v="chat" aria-label="대화와 알림">${ICO.bell}${n?'<u></u>':''}</button>${m?`<button class="av" data-a="tab" data-v="my" aria-label="MY">${CV(m,'lite','100%')}</button>`:''}</div></div>`};
+const topHTML=sub=>{const sb=(k,ic,l)=>`<button class="ibt ${sub===k?'on':''}" data-a="seg" data-v="${k}" aria-label="${l}" title="${l}">${ic}</button>`;return`<div class="mtop"><div class="brand">${LOGO}<b>EMOTION MATCH</b></div><div class="tr">${sb('live',ICO.live,'LIVE MATCHING')}${sb('disc',ICO.disc,'DISCOVER')}</div></div>`};
 const shell=(title,body,nd,tab,sub)=>`${ART}${tab==='live'?topHTML(sub):`<div class="hd">${tab?'<span style="width:36px"></span>':'<button class="bk" data-a="back">←</button>'}<b>${title}</b></div>`}${nd?'':'<div class="demo">체험용 · 화면 속 다른 사람은 모두 테스트 데이터예요.</div>'}<div class="bd${tab?' wn':''}${tab==='live'?' lv-'+sub:''}">${body}</div>${tab?navHTML(tab):''}`;
 const toLive=()=>{if(V==='live')loadExh().then(()=>{if(V==='live')draw()})};
 function sendCode(em,again){
@@ -641,7 +643,7 @@ function draw(){
     if(!DL){setTimeout(loadD,0);root.innerHTML=shell('LIVE','<h2>불러오는 중</h2><div class="pulse"></div>',false,'live','disc');return}
     const src=DL.demo?USERS:DL.list;
     const l=src.map(u=>[u,sim(m,u)]).sort((a,b)=>b[1]-a[1]);
-    const head=DL.demo?'아직 이 공간의 실제 감상이 없어요 · 체험용 사람들이에요':`${EXH&&EXH.title?EXH.title:'이 공간'}을 다녀간 사람들의 감상이에요 · 비슷한 순서`;
+    const head=DL.demo?'':`${EXH&&EXH.title?EXH.title:'이 공간'}을 다녀간 사람들의 감상이에요 · 비슷한 순서`;
     root.innerHTML=shell('LIVE',`<p class="s">${head}</p><div class="grid">${l.map(([u,s])=>`<button class="u" data-a="user" data-v="${u.id}">${CV(u,"lite","100%")}<b>${u.name}</b><div>${kwsOf(u)}</div><span class="pc">${s}%</span></button>`).join('')}</div>
     <details class="card"><summary style="font-size:13px;color:var(--mute)">체험용 점수가 뭐예요?</summary><p class="s" style="text-align:left;margin-top:8px">${SIM_NOTE}</p></details>`,false,'live','disc');
   }else if(V==='user'&&U(ctx.id)&&U(ctx.id).real){
