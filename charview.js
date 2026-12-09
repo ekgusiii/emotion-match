@@ -471,12 +471,13 @@ export class View{
 const REG=new Set();let raf=0,lastMs=0;
 function loop(ms){
   const dt=(ms-lastMs)/1000;lastMs=ms;let any=false;
+  // 한 프레임에서 오류가 나도 다음 프레임이 반드시 이어지게 먼저 예약한다 (예전엔 오류 한 번에 화면이 멈출 수 있었다)
+  raf=REG.size?requestAnimationFrame(loop):0;
   for(const v of REG){
     if(!v.cv.isConnected){REG.delete(v);continue}
     if(v.paused&&v.paused())continue;
-    if(v.active){any=true;v.tick(ms/1000,dt)}
+    if(v.active){any=true;try{v.tick(ms/1000,dt)}catch(e){if(!v._err){v._err=1;console.error('[charview]',e)}}}
   }
-  raf=REG.size?requestAnimationFrame(loop):0;
 }
 export function mount(cv,spec,opt){const v=new View(cv,spec,opt);REG.add(v);if(!raf){lastMs=performance.now();raf=requestAnimationFrame(loop)}return v}
 // <canvas data-cv data-id data-ov data-m data-mode> 를 찾아 붙인다

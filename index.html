@@ -535,7 +535,7 @@ function design(A,T,sd,ov){
 /* ============ 3. 화면에 올리기 (크기·위치·회전·움직임·작은 효과만) ============ */
 const cv=$('cv'),fxl=$('fx');
 let cur=null;
-import {CUT,CNAME,EYES,MOUTHS,BALLEYES,BALLN,preloadBall,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx,setInterim} from './charview.js?v=1797121000';setInterim(true);
+import {CUT,CNAME,EYES,MOUTHS,BALLEYES,BALLN,preloadBall,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx,setInterim} from './charview.js?v=1797122000';setInterim(true);
 function build(P){
   const k=P.c.id;loadImg(srcOf(k));preloadBall(CUT[k]);
   const f=P.fx||P.fxAuto;
@@ -593,7 +593,8 @@ function randOv(sd){
   return o}
 S.ov=newOv();S.ov0=null;
 function newSeeds(){return{pal:r32(),shape:r32(),face:r32(),lay:r32()}}
-function rebuild(){S.P=design(S.A,S.T,S.sd,S.ov);build(S.P);document.documentElement.style.setProperty('--h',((S.P.h1+S.ov.hue+360)%360).toFixed(0));document.documentElement.style.setProperty('--h2',((S.P.h2+S.ov.hue+360)%360).toFixed(0))}
+function rebuild(){S.P=design(S.A,S.T,S.sd,S.ov);build(S.P);try{if(window.__v&&S.step>=1)window.__v.tick(performance.now()/1000,.016)}catch(e){}
+  document.documentElement.style.setProperty('--h',((S.P.h1+S.ov.hue+360)%360).toFixed(0));document.documentElement.style.setProperty('--h2',((S.P.h2+S.ov.hue+360)%360).toFixed(0))}
 
 function ui(){
   const s=S.step;document.body.classList.toggle('ed',s>=1);
