@@ -213,16 +213,22 @@ const css=document.createElement('style');css.textContent=`
   #mt .orb{margin:0 auto;width:min(100%,max(270px,calc(100vh - 450px)))}
 }
 @media (max-width:400px){#mt .seg .st{display:none}#mt .seg button{padding:10px 16px;font-size:13px}#mt .chip.z{padding:0 12px;height:40px;font-size:12.5px}}
-/* LIVE 모바일 리디자인: 레이더 확대(화면 폭 거의 전부) + 하단 패널 컴팩트 */
+/* LIVE 모바일 레이아웃: 남는 높이를 레이더 영역이 전부 쓰고, 레이더는 그 영역 안에서 가로·세로 중 작은 쪽에 맞춰 1:1 */
+#mt .orbw{display:contents}
 @media (max-width:640px){
-  #mt .bd.lv-live{gap:8px;padding-top:4px}
-  #mt .bd.lv-live .orb{align-self:center;margin:0 -10px;width:min(calc(100% + 20px),max(290px,calc(100vh - 400px)));width:min(calc(100% + 20px),max(290px,calc(100dvh - 400px)))}
-  #mt .bd.lv-live .lpanel{margin-top:2px;padding:8px 14px;border-radius:22px}
+  #mt .bd.lv-live{gap:6px;padding:2px 8px 6px}
+  #mt .bd.lv-live>:first-child{margin-top:0}#mt .bd.lv-live>:last-child{margin-bottom:0}
+  #mt .bd.lv-live .orbw{display:flex;flex:1 1 0;min-height:290px;align-items:center;justify-content:center;container-type:size}
+  #mt .bd.lv-live .orbw .orb{width:min(100cqw,100cqh);margin:0}
+  #mt .bd.lv-live .orb .zl.me{font-size:10px;letter-spacing:-.01em}
+  #mt .mtop{padding-bottom:6px}#mt .bd.lv-live .lvh{margin-top:2px}#mt .bd.lv-live .zr{margin-bottom:2px}
+  #mt .bd.lv-live .lpanel{margin-top:0;padding:8px 14px;border-radius:22px}
   #mt .bd.lv-live .loc .pn{width:36px;height:36px}#mt .bd.lv-live .loc .pn svg{width:18px;height:18px}
   #mt .bd.lv-live .loc b{font-size:14px}#mt .bd.lv-live .loc small{margin-top:1px}
   #mt .bd.lv-live .lpanel>.row{margin-top:6px}
   #mt .bd.lv-live .lpanel>.row .chip{height:30px}
 }
+
 `;
 const tcssv=document.createElement('style');tcssv.id='em-themes';tcssv.textContent=themeCSS();document.head.appendChild(tcssv);
 document.head.appendChild(css);
@@ -568,7 +574,7 @@ const liveHTML=(m)=>{
   <div class="row zr">${ZONES.map(z=>`<button class="chip z ${p.zone===z.id?'on':''}" data-a="zone" data-v="${z.id}">${zico(z.name)}${z.name} <small>${zc(L.list)[z.id]||0}</small></button>`).join('')}</div>
   <p class="s pos" style="margin:4px 0">${(()=>{const z=ZONES.find(x=>x.id===p.zone);return z?`내 위치 ${z.name} · 이 구역 ${zc(L.list)[z.id]||0}명 · 눌러서 위치 바꾸기`:'구역을 눌러 내 위치를 알려주세요'})()}</p>
   ${iosPerm()&&GZ.h==null&&!GZ.na?`<p class="s gzh">${GZ.denied?'설정에서 모션 및 방향 접근을 허용해 주세요':'화면을 한 번 탭하면 시선이 켜져요'}</p>`:''}
-  ${orbHTML(m,L)}<div id="sheetbox">${sheetHTML(m)}</div>
+  <div class="orbw">${orbHTML(m,L)}</div><div id="sheetbox">${sheetHTML(m)}</div>
   <div class="lpanel">${locHTML()}<p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
   <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
   <div class="row" style="justify-content:center"><button class="chip" data-a="dbg">${ICO.live}연결 점검</button><button class="chip" data-a="leave">${ICO.exit}참여 종료</button></div></div>`;
