@@ -37,15 +37,35 @@ export function getProc(id,o){
       const q=ll<.5?ll*(1+ss):ll+ss-ll*ss,p=2*ll-q,f=t=>{t=(t+360)%360;return t<60?p+(q-p)*t/60:t<180?q:t<240?p+(q-p)*(240-t)/60:p};
       if(ss<1e-4){d[i]=d[i+1]=d[i+2]=ll*255}else{d[i]=f(hh+120)*255;d[i+1]=f(hh)*255;d[i+2]=f(hh-120)*255}
     }g.putImageData(idt,0,0)}
-    if(tex){const id2=g.getImageData(0,0,w,h),dd=id2.data,A=o.ta,T=o.tex;
-      const bl=blurData(cvs,w,h,T==='soft'?3:T==='glossy'?4:3);
-      for(let i=0;i<dd.length;i+=4){if(dd[i+3]<8)continue;
-        for(let k=0;k<3;k++){const v=dd[i+k],b=bl[i+k];let n=v;
-          if(T==='soft')n=v+(b-v)*.9*A;
-          else if(T==='fuzzy')n=v+((nz(i*3+k)-.5)*46+(nz(i)-.5)*30)*A;
-          else if(T==='glossy'){const bloom=Math.max(0,b-135)*.9;n=v+(b-v)*.3*A+bloom*A}
-          else if(T==='sharp')n=v+(v-b)*2.4*A;
-          dd[i+k]=n<0?0:n>255?255:n}}
+    if(tex){const id2=g.getImageData(0,0,w,h),dd=id2.data,T=o.tex,A=Math.min(1.5,o.ta*1.5);
+      // 3D 명암(큰 덩어리의 빛)은 그대로 두고, 표면의 '잔결'만 재료별로 다시 만든다.
+      const b1=blurData(cvs,w,h,3),b2=blurData(cvs,w,h,12);
+      const cl=v=>v<0?0:v>255?255:v;
+      for(let i=0;i<dd.length;i+=4){const al=dd[i+3];if(al<6)continue;
+        const p=i>>2,x=p%w,y=(p/w)|0,L=(.3*dd[i]+.59*dd[i+1]+.11*dd[i+2]);
+        const bL=.3*b1[i]+.59*b1[i+1]+.11*b1[i+2];
+        for(let k=0;k<3;k++){const v=dd[i+k],f=b1[i+k],c=b2[i+k],dt=v-f;let n=v;
+          if(T==='soft'){ // 몽글: 잔털·결을 지우고 큰 볼륨 명암을 살려 부푼 솜사탕처럼
+            n=f+(f-c)*1.5*A+dt*(1-Math.min(1,A)*.96)+7*A;
+          }else if(T==='fuzzy'){ // 보송: 짧은 털 결 + 결에 따라 밝기가 흔들림
+            const fib=nz(x*7+y*131+k*3)-.5,st=nz(x*53+(y>>4)*211)-.5,st2=nz((x>>1)*29+(y>>3)*401)-.5;
+            n=v+dt*.4*A+(fib*24+st*56+st2*36)*A*(.3+.7*L/255);
+          }else if(T==='glossy'){ // 말랑 광택: 반사광을 또렷하게, 번지는 빛, 색은 진하게
+            const sp=Math.max(0,(L-195)/60),bloom=Math.max(0,bL-190)*1.2;
+            n=128+(v+dt*1.4*A-128)*(1+.3*A)+bloom*.5*A+sp*sp*70*A;
+            const m2=.3*dd[i]+.59*dd[i+1]+.11*dd[i+2];n=m2+(n-m2)*(1+.25*A);
+          }else if(T==='sharp'){ // 까슬: 굵은 알갱이 + 날카로운 결 + 골짜기는 어둡게
+            const gr=nz((x/3|0)*17+(y/3|0)*991+k)-.5,gr2=nz(x*5+y*977+k)-.5;
+            n=v+dt*2.8*A+(gr*80+gr2*30)*A-Math.max(0,c-v)*.7*A-12*A;
+            const m2=.3*dd[i]+.59*dd[i+1]+.11*dd[i+2];n=m2+(n-m2)*(1-.18*A);
+          }
+          dd[i+k]=cl(n)}
+        // 실루엣: 몽글은 둥글게, 보송은 털끝처럼, 까슬은 거칠게
+        const ba=b1[i+3];
+        if(T==='soft'&&al<250)dd[i+3]=al+(ba-al)*.5*Math.min(1,A);
+        else if(T==='fuzzy'&&al>10&&ba<250)dd[i+3]=cl(Math.max(al,ba)*(.35+nz(x*19+y*83)*.95*Math.min(1,A)+(1-Math.min(1,A))*.4));
+        else if(T==='sharp'&&al>14&&al<246)dd[i+3]=cl(al*(.6+nz((x>>1)*7+(y>>1)*37)*.7));
+      }
       g.putImageData(id2,0,0)}
   }
   const full=g.getImageData(0,0,w,h).data;
