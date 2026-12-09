@@ -117,7 +117,7 @@ const css=document.createElement('style');css.textContent=`
 #mt .sw small{display:block;font-size:12px;color:var(--mute);margin-top:3px}
 #mt .sheet{background:rgba(var(--surf),.92);border-radius:24px;padding:14px;box-shadow:0 8px 30px rgba(var(--shadow-rgb),.08);display:flex;flex-direction:column;gap:8px;flex:none}
 #mt .sheet p{margin:0;font-size:14px;line-height:1.5}
-#sheetbox .sheet{position:fixed;left:50%;bottom:88px;width:min(440px,calc(100% - 32px));transform:translateX(-50%);z-index:30;box-shadow:0 12px 40px rgba(var(--shadow-rgb),.18);animation:shup .22s ease-out}
+#sheetbox .sheet{position:fixed;left:50%;bottom:88px;width:min(440px,calc(100% - 32px));transform:translateX(-50%);z-index:30;box-shadow:0 12px 40px rgba(var(--shadow-rgb),.18);animation:shup .42s cubic-bezier(.22,1,.36,1)}
 @keyframes shup{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 #mt .seg{display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;border:1px solid rgba(var(--ink-rgb),.14);background:rgba(var(--surf),.6)}
 #mt .seg button{border:none;background:none;border-radius:999px;padding:10px 20px;font-size:14px;font-family:inherit;color:var(--mute);white-space:nowrap}
@@ -229,6 +229,28 @@ const css=document.createElement('style');css.textContent=`
   #mt .bd.lv-live .lpanel>.row .chip{height:30px}
 }
 
+
+/* ===== 부드러운 전환: 버튼 상태·화면 전환·카드/시트 등장 ===== */
+#mt button,#mt .chip,#mt .card,#mt .tg,#mt .tg::after,#mt .nav button,#mt .zl,#mt .orbu em{transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .32s ease,transform .32s cubic-bezier(.22,1,.36,1),opacity .28s ease,left .3s ease}
+#mt button:active,#mt .chip:active{transform:scale(.96)}
+#mt .nav button:active{transform:scale(.97)}
+@media (hover:hover){
+  #mt .chip:hover,#mt .card:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(var(--shadow-rgb),.1)}
+  #mt .nav button:hover{background:rgba(var(--ink-rgb),.05)}
+  #mt .nav button.on:hover{background:var(--on-bg)}
+}
+#mt.show{animation:mtin .45s cubic-bezier(.22,1,.36,1)}
+@keyframes mtin{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#mt .bd.vin{animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+#mt .bd.vin>*:not(#sheetbox){animation:rise .5s cubic-bezier(.22,1,.36,1) both}
+#mt .bd.vin>*:nth-child(2){animation-delay:.04s}#mt .bd.vin>*:nth-child(3){animation-delay:.08s}#mt .bd.vin>*:nth-child(4){animation-delay:.12s}#mt .bd.vin>*:nth-child(n+5){animation-delay:.16s}
+#mt .orbw.soft .orb{animation:orbsoft .5s cubic-bezier(.22,1,.36,1)}
+@keyframes orbsoft{from{opacity:.35;transform:scale(.97)}to{opacity:1;transform:none}}
+#mt .vpop{animation:popin .26s cubic-bezier(.22,1,.36,1)}
+@keyframes popin{from{opacity:0;margin-top:0}to{opacity:1;margin-top:10px}}
+@media (prefers-reduced-motion:reduce){#mt *,#mt.show{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 /* ===== Desktop(1024+): 레퍼런스 구조 — 헤더(알림·프로필) / 중앙 제목·구역 / 큰 레이더 / 왼쪽 정보 카드 / 와이드 내비. 색은 기존 크림·라벤더·오렌지 ===== */
 @media (min-width:1024px){
   #mt .mtop{max-width:none;display:flex;justify-content:space-between;align-items:center;padding:22px 48px 0}
@@ -808,7 +830,12 @@ async function doVerify(){
   }catch(e){const l=$('lmsg');if(l)l.textContent='확인하지 못했어요: '+(e.message||e)}
   finally{vbusy=false}
 }
-function draw(){
+let drawV=null,softNext=false;
+function draw(){const pv=drawV;draw0();drawV=V;
+  const bd=root.querySelector('.bd'),ob=root.querySelector('.orbw');
+  if(bd&&pv!==null&&pv!==V){bd.classList.add('vin');setTimeout(()=>bd.classList.remove('vin'),700)}
+  if(softNext&&ob){ob.classList.add('soft');setTimeout(()=>ob.classList.remove('soft'),600)}softNext=false}
+function draw0(){
   if(V==='login'){
     if(ctx.otp){
       root.innerHTML=shell('로그인',`<h2>메일로 온 6자리 코드</h2><p class="s">${ctx.otp}로 보냈어요. 코드를 입력하면 바로 들어와요.</p>
@@ -942,7 +969,7 @@ root.addEventListener('click',e=>{
   else if(a==='jz'){ctx.jz=ctx.jz===+v?null:+v;draw()}
   else if(a==='jt'){ctx.jp[v]=!ctx.jp[v];draw()}
   else if(a==='join'){b.disabled=true;ctx.msg='';doJoin().then(()=>{LV=null;draw()}).catch(er=>{ctx.msg='참여하지 못했어요: '+(er.message||er);draw()})}
-  else if(a==='zone'){setPres({local:{zone:+v},db:{zone_id:+v}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
+  else if(a==='zone'){softNext=true;setPres({local:{zone:+v},db:{zone_id:+v}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
   else if(a==='share'){const on=!pr().share;setPres({local:{share:on},db:{share_location:on}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
   else if(a==='leave'){(async()=>{try{if(sb&&USER&&EXH)await sb.rpc('presence_leave_v',{p_venue:EXH.id})}catch(e){}stopBeat();blog('leave');st.pr=Object.assign(pr(),{joined:false});save();LV=null;ctx={};draw()})()}
   else if(a==='gaze'){gzToggle()}
