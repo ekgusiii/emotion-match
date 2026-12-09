@@ -229,6 +229,60 @@ const css=document.createElement('style');css.textContent=`
   #mt .bd.lv-live .lpanel>.row .chip{height:30px}
 }
 
+/* ===== Desktop(1024+): 3단 구성 — 왼쪽 정보 · 가운데 큰 레이더 · 오른쪽 참여자. 모바일 레이아웃은 그대로 ===== */
+#mt .nbr{display:none}
+@media (min-width:1024px){
+  #mt .mtop{max-width:1680px;padding:18px 32px 6px}
+  #mt .bd.lv-live{max-width:1680px;display:grid;grid-template-columns:clamp(260px,22vw,340px) minmax(0,1fr) clamp(260px,22vw,340px);grid-template-rows:auto auto 1fr auto;column-gap:40px;row-gap:14px;align-items:start;padding:8px 32px 6px}
+  #mt .bd.lv-live>*{margin:0!important}
+  #mt .bd.lv-live .lvh{grid-column:1;grid-row:1;text-align:left}
+  #mt .bd.lv-live .lvh b{font-size:clamp(30px,2.6vw,42px);letter-spacing:-.03em}
+  #mt .bd.lv-live .lvh span{margin-top:8px;font-size:14px}
+  #mt .bd.lv-live .zr{grid-column:1;grid-row:2;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:8px}
+  #mt .bd.lv-live .chip.z{height:52px;padding:0 18px;border-radius:18px;justify-content:flex-start;gap:12px;font-size:15px}
+  #mt .bd.lv-live .chip.z svg{width:18px;height:18px}
+  #mt .bd.lv-live .chip.z small{margin-left:auto;font-size:13px}
+  #mt .bd.lv-live .gzh,#mt .bd.lv-live .pos{display:none}
+  #mt .bd.lv-live #sheetbox{grid-column:1;grid-row:1}
+  #mt .bd.lv-live .orbw{display:flex;grid-column:2;grid-row:1/5;align-self:stretch;min-height:0;align-items:center;justify-content:center;container-type:size}
+  #mt .bd.lv-live .orbw .orb{width:min(100cqw,100cqh);margin:0}
+  #mt .bd.lv-live .orb .zl{font-size:clamp(13px,1vw,16px)}
+  #mt .bd.lv-live .orb .orbu em{font-size:clamp(11px,.85vw,14px)}
+  #mt .bd.lv-live .orb .mel{font-size:clamp(12px,.95vw,15px)}
+  #mt .bd.lv-live .lpanel{position:static;grid-column:1;grid-row:4;align-self:end;width:auto;grid-template-columns:1fr;padding:16px;border-radius:24px}
+  #mt .bd.lv-live .lpanel .sw{border-left:none;border-top:1px solid rgba(var(--ink-rgb),.12);padding:12px 0 0;margin-top:12px}
+  #mt .bd.lv-live .lpanel .sw small{display:block}
+  #mt .bd.lv-live .lpanel>.row{justify-content:flex-start!important;margin-top:12px}
+  #mt .bd.lv-live .nbr{display:flex;grid-column:3;grid-row:1/5;align-self:stretch;min-height:0;flex-direction:column;gap:8px;padding:16px 10px 10px;border-radius:24px;background:rgba(var(--surf),.82);border:1px solid rgba(var(--ink-rgb),.1)}
+  #mt .nbr .nh{padding:2px 10px 8px;display:flex;flex-direction:column;gap:2px}
+  #mt .nbr .nh b{font-size:16px}#mt .nbr .nh span{font-size:12px;color:var(--mute)}
+  #mt .nbr .nl{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px}
+  #mt .nr{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;border:none;background:none;border-radius:16px;padding:8px 10px;font-family:inherit;color:var(--ink);text-align:left;flex:none}
+  #mt .nr:hover{background:rgba(var(--ink-rgb),.05)}#mt .nr.on{background:rgba(var(--accent2-rgb),.3)}
+  #mt .nr canvas{display:block;aspect-ratio:1;width:44px}
+  #mt .nr b{display:block;font-size:14px}#mt .nr small{display:block;font-size:12px;color:var(--mute);margin-top:1px}
+  #mt .nr .pc{font-size:13px;font-weight:700;color:var(--accent)}
+  /* 하단 내비는 가운데 작은 알약, 캐릭터 시트는 오른쪽 열 위로 */
+  #mt .nav{width:min(460px,calc(100% - 48px))}
+  #sheetbox .sheet{left:auto;right:max(32px,calc((100vw - 1680px)/2 + 32px));bottom:100px;width:clamp(260px,22vw,340px);transform:none;animation:shupd .22s ease-out}
+  /* 배경 장식: 모서리에만, 본문 열과 겹치지 않게 */
+  #mt .bgart .s1{left:auto;right:-4%;top:-7%;width:clamp(150px,14vw,260px);opacity:.45;transform:scaleX(-1)}
+  #mt .bgart .s2,#mt .bgart .s3,#mt .bgart .ln,#mt .bgart .cap,#mt .bgart .dots{display:none}
+  #mt .bgart .s5{right:auto;left:1%;bottom:-4%;width:clamp(56px,6vw,96px)}
+}
+@media (min-width:1024px) and (max-width:1279px){
+  /* 태블릿 가로: 오른쪽 목록은 접고 레이더에 폭을 몰아준다 */
+  #mt .bd.lv-live{grid-template-columns:260px minmax(0,1fr);column-gap:32px}
+  #mt .bd.lv-live .nbr{display:none}
+  #sheetbox .sheet{right:32px;width:300px}
+}
+@keyframes shupd{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (min-width:1024px) and (max-height:780px){
+  #mt .bd.lv-live .chip.z{height:44px}
+  #mt .bd.lv-live .lpanel{padding:12px 14px}
+  #mt .bd.lv-live .lpanel .sw{padding-top:8px;margin-top:8px}
+  #mt .bd.lv-live .lpanel>.row{margin-top:8px}
+}
 /* ===== LIVE 프리미엄 정리: 레이더 중심 위계 ===== */
 /* 구역 라벨: 테두리 안쪽에 붙여 정렬. 좌/우 라벨은 바깥 끝을 기준으로 안쪽으로 펼쳐서 잘리거나 점과 겹치지 않게 */
 #mt .orb .zl.r{transform:translate(-100%,-50%)}
@@ -599,6 +653,14 @@ const sheetHTML=(m)=>{
   <div class="row"><button class="chip" data-a="orbno">닫기</button><button class="chip on" data-a="user" data-v="${u.id}">감상 보기 · 대화 신청</button></div></div>`;
 };
 const locHTML=()=>{const z=ZONES.find(x=>x.id===pr().zone);return`<div class="loc"><span class="pn">${ICO.pin}</span><div><b>${z?z.name:'구역을 선택해 주세요'}</b><small><span class="lt">${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'} · </span>이 구역 ${(z&&LV&&zc(LV.list)[z.id])||0}명</small></div></div>`};
+const WIDE=matchMedia('(min-width:1024px)');
+if(WIDE.addEventListener)WIDE.addEventListener('change',()=>{if(V==='live'&&root.classList.contains('show'))draw()});
+// 데스크톱 전용: 레이더 옆에 '근처 참여자' 목록 (같은 data-a="orb" 를 써서 레이더 캐릭터와 같은 시트가 열린다)
+const nbrHTML=(m,L)=>{
+  const P=layout(L.list,m).slice().sort((a,b)=>b.sc-a.sc);
+  const rows=P.map(q=>{const u=q.u;return`<button class="nr ${String(ctx.sel)===String(u.id)?'on':''}" data-a="orb" data-v="${u.id}">${CV(u,'lite','44px')}<div class="nt"><b>${u.name}</b><small>${u.zname||'구역 미공개'}${u.cname?' · '+u.cname:''}</small></div><span class="pc">${Math.round(q.sc)}%</span></button>`}).join('');
+  return`<aside class="nbr"><div class="nh"><b>근처 참여자</b><span>비슷한 순서 · ${P.length}명</span></div><div class="nl">${rows||'<p class="s">아직 아무도 없어요</p>'}</div></aside>`;
+};
 const liveHTML=(m)=>{
   const p=pr(),L=LV;
   if(!p.joined){
@@ -623,7 +685,7 @@ const liveHTML=(m)=>{
   <div class="orbw">${orbHTML(m,L)}</div><div id="sheetbox">${sheetHTML(m)}</div>
   <div class="lpanel">${locHTML()}<p class="s">${p.share?'내 구역 이름만 다른 사람에게 보여요':'지금은 숨은 채로 둘러보는 중이에요'}</p>
   <div class="sw"><div><b>내 위치 공유</b><small>끄면 다른 사람의 LIVE에 내가 보이지 않아요</small></div>${tgl(p.share,'share')}</div>
-  <div class="row" style="justify-content:center"><button class="chip" data-a="dbg">${ICO.live}연결 점검</button><button class="chip" data-a="leave">${ICO.exit}참여 종료</button></div></div>`;
+  <div class="row" style="justify-content:center"><button class="chip" data-a="dbg">${ICO.live}연결 점검</button><button class="chip" data-a="leave">${ICO.exit}참여 종료</button></div></div>${WIDE.matches?nbrHTML(m,L):''}`;
 };
 const hms=t=>new Date(t).toLocaleTimeString('ko-KR',{hour12:false});
 const dbgHTML=()=>{
