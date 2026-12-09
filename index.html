@@ -535,7 +535,7 @@ function design(A,T,sd,ov){
 /* ============ 3. 화면에 올리기 (크기·위치·회전·움직임·작은 효과만) ============ */
 const cv=$('cv'),fxl=$('fx');
 let cur=null;
-import {CUT,CNAME,EYES,MOUTHS,BALLEYES,BALLN,preloadBall,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx,setInterim} from './charview.js?v=1797130400';setInterim(true);
+import {CUT,CNAME,EYES,MOUTHS,BALLEYES,BALLN,COLMODES,preloadBall,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx,setInterim} from './charview.js?v=1797130500';setInterim(true);
 function build(P){
   const k=P.c.id;loadImg(srcOf(k));preloadBall(CUT[k]);
   const f=P.fx||P.fxAuto;
@@ -578,7 +578,7 @@ function loop(ms){const dt=(ms-lastMs)/1000;lastMs=ms;if(cur&&S.step>=1)drawFx(m
 /* ============ 4. 흐름 (이전과 동일) ============ */
 const KW=['슬픔','편안함','그리움','불안','아름다움','낯섦','설렘','혼란','공허함','불편함','분노','기쁨'];
 const S={step:0,venue:null,work:null,artist:null,note:null,kws:new Set(),A:null,T:null,sd:null,ov:null,P:null,tool:null,rec:-1};
-const newOv=()=>({fxs:1,fxo:1,fxd:1,fxr:1,size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',eye:null,ball:null,mouth:null,es:1,eg:1,fy:0,ms:1,tex:'none',ta:.6});
+const newOv=()=>({fxs:1,fxo:1,fxd:1,fxr:1,size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,cm:null,ca:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',eye:null,ball:null,mouth:null,es:1,eg:1,fy:0,ms:1,tex:'none',ta:.6});
 /* 즉석 변주: 확정 이미지 6장은 그대로 두고, 색 치우침·몸 비율·눈빛·질감을 시드로 살짝씩 다르게 시작한다.
    이 값이 '생성된 처음 모습'(S.ov0)이고, 슬라이더의 ↺ 는 여기로 되돌린다. */
 function randOv(sd){
@@ -586,6 +586,7 @@ function randOv(sd){
   // (색조/채도/밝기/질감 가공은 픽셀을 다시 계산해서 디테일이 뭉개지므로, 기본값은 '원본 그대로')
   const r=rng((sd.shape^sd.pal*7)>>>0),u=(a,b)=>a+(b-a)*r(),o=newOv();
   if(r()<.35)o.hue=Math.round(u(-14,14)/2)*2;
+  if(r()<.3){const M=COLMODES.slice(1);o.cm=M[Math.floor(r()*M.length)][0];o.ca=+u(.6,.85).toFixed(2);o.hue=0}
   o.sq=+u(-.3,.3).toFixed(2);o.skew=+u(-4,4).toFixed(1);o.jelly=r()<.3?+u(.1,.4).toFixed(2):0;
   o.size=+u(.94,1.06).toFixed(2);o.rot=Math.round(u(-6,6));
   o.pupil=+u(.9,1.3).toFixed(2);o.lid=r()<.25?+u(.1,.3).toFixed(2):0;
@@ -751,7 +752,7 @@ function tools(){
   const cm=CUT[S.P&&S.P.idx]||{},hasEyes=!!(cm.eyes||[]).length,hasFace=!!cm.face,hasBall=!!cm.ball;
   const nm=(TOOLS.find(t=>t[0]===S.tool)||[])[1]||'';
   let b='';
-  if(S.tool==='color')b=sr('색조','hue',-180,180,5,o.hue)+sr('선명도','sat',.2,1.8,.05,o.sat)+sr('밝기','lit',.8,1.2,.02,o.lit);
+  if(S.tool==='color')b=`<div class="chips hs">${chipRow(COLMODES,o.cm,'cm')}</div>`+(o.cm?sr('효과 강도','ca',0,1,.05,o.ca):'')+sr('색조','hue',-180,180,5,o.hue)+sr('선명도','sat',.2,1.8,.05,o.sat)+sr('밝기','lit',.8,1.2,.02,o.lit);
   if(S.tool==='shape')b=sr('길쭉 ↔ 납작','sq',-1,1,.05,o.sq)+sr('기울임','skew',-12,12,.5,o.skew)+sr('말랑','jelly',0,1,.05,o.jelly);
   if(S.tool==='face'&&hasBall)b=`<div class="chips hs">${chipRow(BALLEYES,o.eye,'eye')}</div><div class="chips hs">${chipRow([[null,'기본']].concat(Array.from({length:BALLN},(_,i)=>[String(i),'눈알 '+(i+1)])),o.ball,'ball')}</div>`+sr('눈 크기','es',.7,1.3,.05,o.es)+sr('눈 간격','eg',.8,1.3,.05,o.eg)+sr('얼굴 높이','fy',-30,30,1,o.fy)+`<div class="chips">${chipRow([['auto','따라보기'],['front','정면'],['down','아래'],['up','위'],['side','흘겨보기']],o.gaze,'gaze')}</div>`;
   else if(S.tool==='face'&&hasFace)b=`<div class="chips hs">${chipRow(EYES,o.eye,'eye')}</div><div class="chips hs">${chipRow([[null,'기본']].concat(Array.from({length:BALLN},(_,i)=>[String(i),'눈알 '+(i+1)])),o.ball,'ball')}</div><div class="chips hs">${chipRow(MOUTHS,o.mouth,'mouth')}</div>`+sr('눈 크기','es',.6,1.6,.05,o.es)+sr('눈 간격','eg',.7,1.4,.05,o.eg)+sr('눈동자','pupil',.6,1.5,.05,o.pupil)+sr('입 크기','ms',.6,1.8,.05,o.ms)+sr('얼굴 높이','fy',-30,30,1,o.fy)+`<div class="chips">${chipRow([['auto','따라보기'],['front','정면'],['down','아래'],['up','위'],['side','흘겨보기']],o.gaze,'gaze')}</div>`;

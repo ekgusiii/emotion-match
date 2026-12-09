@@ -8,7 +8,7 @@ const IM={};export const loadImg=u=>IM[u]||(IM[u]=Object.assign(new Image(),{src
 export const CNAME={"1":"솜뭉치","2":"젤리별","3":"이끼덩이","4":"비구름","5":"별불꽃","6":"똬리","7":"먹먹이","8":"줄줄이","9":"돌구멍","10":"구름빵","11":"이끼언덕","12":"말랑구름","13":"별빛구름","14":"방울방울","15":"바람털","16":"실뭉치","17":"소용돌이링","18":"울퉁이","19":"꽃잎젤리","20":"진주조개","21":"물결방울","22":"이끼도넛","23":"무지개조각","24":"행성방울","25":"하트털","26":"반짝별","27":"놀람방울","28":"회오리","29":"매듭이","30":"꽃물방울","31":"달구멍","32":"유리방울","33":"먹구름속","34":"가시공","35":"울퉁바위","36":"주름조개","37":"뾰족이","38":"용암구름","39":"보라수정","40":"햇살이","41":"방울송이","42":"팝콘구름","43":"보송구름","44":"별젤리","45":"이끼새싹","46":"눈물구름","47":"웃는별","48":"감긴똬리","49":"수정덩이","50":"꽃잠","51":"달바위","52":"심술구름","53":"눈물방울이","54":"별꼬리구름","55":"머릿결구름","56":"수정눈꽃","57":"먹구름눈","58":"푸른불꽃","59":"둥둥로봇","60":"눈알산호","61":"달구멍눈","62":"수정고양이","63":"졸린방울","64":"꽃별","65":"잠든고리구름","66":"반짝토끼방울","67":"꽃새싹이","68":"수정용","69":"눈물젤리","70":"별눈이끼굴","71":"꽃송이","72":"날개강아지","73":"방울눈알","74":"속눈썹구름","75":"빙글실뭉치","76":"산호이","77":"눈동자고리","78":"뾰족눈이","79":"기사로봇","80":"버섯이","81":"불꽃이","82":"은하행성","83":"눈물잎구름","84":"별눈방울구름","85":"햇살꽃","86":"뿔눈이","87":"별빛공주","88":"사슴젤리","89":"초승달","90":"날개토끼","91":"증기로봇","92":"마법사솜","93":"용암바위","94":"천사구름","95":"요정소녀","96":"고리돔","97":"버섯바위","98":"수정얼굴","99":"불꽃먹구름","100":"해파리","101":"갈라진바위","102":"눈알방울","103":"회색토끼","104":"모래시계","105":"반짝별","106":"금빛로봇","107":"하얀가시","108":"유리온실","109":"파란고래","110":"촛농이","111":"그루터기","112":"불꼬리여우","113":"물소용돌이","114":"비구름이","115":"얼음방울","116":"뿔양구름","117":"은하소용돌이","118":"나비솜","119":"이끼거북","120":"안경책","121":"연기먹구름","122":"얼음가시솜","123":"연꽃","124":"잎새이슬","125":"민들레솜","126":"시계태엽","127":"구름용","128":"덩굴바위","129":"별밤고양이","130":"먹구름","131":"수정고슴도치","132":"연꽃","133":"잎새물방울","134":"민들레","135":"톱니","136":"구름용","137":"이끼바위","138":"별밤구름","139":"달표면돌","140":"유리방울","141":"먹솜구름","142":"가시초록","143":"보라몽실","144":"조개","145":"분홍별","146":"용암구름","147":"자수정","148":"주황해","149":"거품꽃","150":"노랑뭉게","151":"수정무더기","152":"주황꽃잎","153":"달돌","154":"소용돌이구름","155":"젤리방울","156":"별꼬리구름","157":"파스텔구름","158":"수정폭발","159":"먹구름솜","160":"푸른불꽃","161":"로봇","162":"산호방울","163":"솜털뭉치","164":"젤리방울이","165":"동굴바위","166":"분홍뭉게","167":"풀언덕","168":"비눗구름","169":"별빛구름","170":"방울송이","171":"바람털","172":"실뭉치","173":"고리탑","174":"곰보솜","175":"빛꽃","176":"진주조개","177":"물결젤리","178":"구멍돌","179":"파스텔십자","180":"고리행성","181":"솜하트","182":"젤리별빛","183":"거품솜구름","184":"회오리","185":"매듭","186":"꽃젤리","187":"증기로봇","188":"마법사솜","189":"용암바위","190":"천사젤리","191":"요정젤리","192":"별행성","193":"버섯언덕","194":"수정꽃","195":"불타는구름","196":"해파리","197":"용암돌무더기","198":"물방울꽃","199":"토끼솜","200":"모래시계","201":"별빛별","202":"황동로봇","203":"성게","204":"유리정원","205":"고래","206":"촛불","207":"그루터기","208":"불여우","209":"물결소용돌이","210":"비구름","211":"달굴","212":"수정뿔솜","213":"거품방울","214":"꽃별솜","215":"고리구름","216":"방울덩이","217":"새싹요정","218":"수정용","219":"눈물젤리","220":"이끼동굴","221":"꽃잎젤리","222":"고글솜","223":"비눗방울구름","224":"별빛솜구름","225":"보라털실","226":"산호솜","227":"고리솜구름","228":"가시별솜","229":"기사로봇","230":"버섯숲","231":"불꽃솜","232":"고리행성","233":"비구름잎","234":"꽃방울구름","235":"데이지빛","236":"뿔솜괴물","237":"별빛공주","238":"사슴젤리","239":"초승달","240":"날개솜"};
 export const srcOf=id=>`assets/cut/char_${String(id).padStart(2,'0')}.webp?v=${V}`;
 const eyeSrc=f=>`assets/cut/${f}?v=${V}`;
-export const defaultOv=()=>({size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',eye:null,ball:null,mouth:null,es:1,eg:1,fy:0,ms:1,tex:'none',ta:.6,fxs:1,fxo:1,fxd:1,fxr:1});
+export const defaultOv=()=>({size:1,rot:0,x:0,motion:null,fx:null,hue:0,sat:1,lit:1,cm:null,ca:1,sq:0,skew:0,jelly:0,pupil:1,lid:0,gaze:'auto',eye:null,ball:null,mouth:null,es:1,eg:1,fy:0,ms:1,tex:'none',ta:.6,fxs:1,fxo:1,fxd:1,fxr:1});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const nz=i=>{i=Math.imul(i^(i>>>15),2246822519);i=Math.imul(i^(i>>>13),3266489917);return((i^(i>>>16))>>>0)/4294967296};
 // 감정 가중치 → 움직임 비율 (저장된 값이 없는 카드용)
@@ -25,35 +25,53 @@ function blurData(src,w,h,div){const sm=document.createElement('canvas');sm.widt
 let INTERIM=false;export const setInterim=v=>{INTERIM=!!v};
 const PEND=new Map();
 export function getProc(id,o){
-  const key=[id,o.hue,o.sat,o.lit,o.tex,o.ta].join('|');
+  const key=[id,o.hue,o.sat,o.lit,o.tex,o.ta,o.cm||'',o.ca].join('|');
   const hit=PC.get(key);if(hit){PC.delete(key);PC.set(key,hit);return hit}
-  const heavy=o.hue||o.sat!==1||o.lit!==1||(o.tex!=='none'&&o.ta>0);
+  const heavy=o.hue||o.sat!==1||o.lit!==1||o.cm||(o.tex!=='none'&&o.ta>0);
   if(!INTERIM||!heavy)return buildProc(id,o,0,key);
   const fk=key+'|f',fh=PC.get(fk);
   const pd=PEND.get(id);
   if(!pd||pd.key!==key){
     if(pd)clearTimeout(pd.t);
-    const oc={hue:o.hue,sat:o.sat,lit:o.lit,tex:o.tex,ta:o.ta};
+    const oc={hue:o.hue,sat:o.sat,lit:o.lit,tex:o.tex,ta:o.ta,cm:o.cm,ca:o.ca};
     PEND.set(id,{key,t:setTimeout(()=>{buildProc(id,oc,0,key);PEND.delete(id)},170)});
   }
   return fh||buildProc(id,o,.5,fk);
 }
+// 색 모드: 한 가지 색조만 돌리지 않고, 몸 안에서 색이 다채롭게 변하게 한다. 명암(3D)은 그대로 둔다.
+const HUEM={two:(t,l)=>-80+170*t.y,aurora:(t,l)=>-60+200*(t.x+t.y)/2,pearl:(t,l)=>(l-.5)*220+(t.x+t.y)/2*160-40};
+const PALS={
+  sunset:[[0,52,20,78],[.35,176,60,110],[.65,255,140,110],[1,255,236,200]],
+  mint:[[0,8,52,74],[.4,30,160,160],[.7,150,235,190],[1,255,252,205]],
+  berry:[[0,48,14,52],[.4,150,40,110],[.72,244,128,160],[1,255,232,235]],
+  ocean:[[0,10,24,70],[.4,30,110,190],[.72,120,215,225],[1,240,255,250]],
+  gold:[[0,60,34,20],[.4,176,112,40],[.72,246,200,100],[1,255,246,214]]};
+export const COLMODES=[[null,'기본'],['two','투톤'],['aurora','오로라'],['pearl','진주빛'],['sunset','노을'],['mint','민트소다'],['berry','베리'],['ocean','바다'],['gold','황금빛']];
+function rotRGB(c,deg){const r=c[0]/255,g=c[1]/255,b=c[2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,df=mx-mn;let h=0,s=0;
+  if(df>1e-4){s=l>.5?df/(2-mx-mn):df/(mx+mn);h=mx===r?((g-b)/df+(g<b?6:0)):mx===g?((b-r)/df+2):((r-g)/df+4);h*=60}
+  h=(h+deg+360)%360;const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+360)%360;return t<60?p+(q-p)*t/60:t<180?q:t<240?p+(q-p)*(240-t)/60:p};
+  return s<1e-4?[l*255,l*255,l*255]:[f(h+120)*255,f(h)*255,f(h-120)*255]}
+function palAt(P,v){let i=1;while(i<P.length-1&&v>P[i][0])i++;const a=P[i-1],b=P[i],t=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]}
 function buildProc(id,o,sc,key){
   const m=CUT[id],im=loadImg(srcOf(id));
   if(!im.complete||!im.naturalWidth)return null;
   const S=sc||Math.max(1,Math.round(im.naturalWidth/m.w)),w=Math.round(m.w*S),h=Math.round(m.h*S),cvs=document.createElement('canvas');cvs.width=w;cvs.height=h;
   const g=cvs.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);
-  const col=o.hue||o.sat!==1||o.lit!==1,tex=o.tex!=='none'&&o.ta>0;
+  const col=o.hue||o.sat!==1||o.lit!==1||o.cm,tex=o.tex!=='none'&&o.ta>0;
   if(col||tex){
     const idt=g.getImageData(0,0,w,h),d=idt.data;
+    const CA=o.ca==null?1:o.ca,HM=o.cm&&HUEM[o.cm],PAL=o.cm&&PALS[o.cm]?PALS[o.cm].map(s=>[s[0]].concat(rotRGB(s.slice(1),o.hue||0))):null;
     if(col){for(let i=0;i<d.length;i+=4){
       if(!d[i+3])continue;
+      const pp=i>>2,px=(pp%w)/w,py=((pp/w)|0)/h;
       const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),l=(mx+mn)/2,df=mx-mn;
       let hh=0,ss=0;
       if(df>1e-4){ss=l>.5?df/(2-mx-mn):df/(mx+mn);hh=mx===r?((gg-b)/df+(gg<b?6:0)):mx===gg?((b-r)/df+2):((r-gg)/df+4);hh*=60}
-      hh=(hh+o.hue+360)%360;ss=Math.min(1,ss*o.sat);const ll=Math.min(1,l*o.lit);
+      hh=(hh+(PAL?0:o.hue)+(HM?HM({x:px,y:py},l)*CA:0)+720)%360;ss=Math.min(1,ss*o.sat*(o.cm==='pearl'?1-.15*CA:o.cm==='aurora'?1+.15*CA:1));const ll=Math.min(1,l*o.lit);
       const q=ll<.5?ll*(1+ss):ll+ss-ll*ss,p=2*ll-q,f=t=>{t=(t+360)%360;return t<60?p+(q-p)*t/60:t<180?q:t<240?p+(q-p)*(240-t)/60:p};
       if(ss<1e-4){d[i]=d[i+1]=d[i+2]=ll*255}else{d[i]=f(hh+120)*255;d[i+1]=f(hh)*255;d[i+2]=f(hh-120)*255}
+      if(PAL){const lp=(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255,T=palAt(PAL,Math.min(1,lp*1.05)),tl=(.299*T[0]+.587*T[1]+.114*T[2])/255,k=lp/(tl+.03),a=.9*CA;
+        for(let c=0;c<3;c++){const tv=Math.min(255,T[c]*k);d[i+c]=d[i+c]*(1-a)+tv*a}}
     }g.putImageData(idt,0,0)}
     if(tex){const id2=g.getImageData(0,0,w,h),dd=id2.data,T=o.tex,A=Math.min(1.5,o.ta*1.5);
       // 3D 명암(큰 덩어리의 빛)은 그대로 두고, 표면의 '잔결'만 재료별로 다시 만든다.
