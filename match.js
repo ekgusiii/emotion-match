@@ -248,6 +248,8 @@ const css=document.createElement('style');css.textContent=`
 #mt .vpop{animation:popin .26s cubic-bezier(.22,1,.36,1)}
 @keyframes popin{from{opacity:0;margin-top:0}to{opacity:1;margin-top:10px}}
 @media (prefers-reduced-motion:reduce){#mt *,#mt.show{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+#mt .msw{display:flex;flex-direction:column;gap:12px}
+@media (min-width:1024px){#mt .msw{width:min(560px,100%);margin:0 auto}}
 /* ===== Desktop(1024+): 레퍼런스 구조 — 헤더(알림·프로필) / 중앙 제목·구역 / 큰 레이더 / 왼쪽 정보 카드 / 와이드 내비. 색은 기존 크림·라벤더·오렌지 ===== */
 @media (min-width:1024px){
   #mt .mtop{max-width:none;display:flex;justify-content:space-between;align-items:center;padding:22px 48px 0}
@@ -729,16 +731,13 @@ const msResult=(m)=>{const rk=msPool().map(u=>({u,s:sim(m,u)})).sort((a,b)=>b.s-
   return{solo:[0,1,2].map(k=>rk[(r*3+k)%n])}};
 const msCard=(m,x,odd)=>`<div class="card"><div class="row" style="align-items:center">${CV(x.u,"lite","52px")}<div style="flex:1"><b>${x.u.name}</b><br><span>${x.s}% 비슷해요 · 체험용 점수</span></div></div><span>${msReason(m,x.u,odd)}</span></div>`;
 const mstartHTML=(m)=>{
-  if(!ctx.mode)return shell('나와 닮은 사람 찾기',`<h2>누구와 만나볼까요?</h2><p class="s">같은 작품에서 비슷한 감정을 느낀 사람을 찾아드려요.</p>
-    <button class="card" data-a="mmode" data-v="solo"><b>한 명씩 만나기</b><span>가장 닮은 사람 3명을 보여줘요</span></button>
-    <button class="card" data-a="mmode" data-v="group"><b>작은 그룹으로 만나기</b><span>닮은 사람 둘과 결이 다른 한 명을 묶어줘요</span></button>
-    <button class="chip" data-a="tab" data-v="live" style="align-self:center">건너뛰고 레이더에서 둘러보기</button>`,true);
-  if(ctx.ms==='seek')return shell('나와 닮은 사람 찾기',`<h2>비슷한 감상을 찾는 중</h2><div class="pulse"></div><p class="s">감정 키워드와 작품을 맞춰보고 있어요</p>`,true);
+  if(!ctx.mode)ctx.mode=Math.random()<.5?'solo':'group';
+  if(ctx.ms==='seek')return shell('자동 매칭',`<h2>비슷한 감상을 찾는 중</h2><div class="pulse"></div><p class="s">감정 키워드와 작품을 맞춰보고 있어요</p>`,true,'auto');
   const R=msResult(m);
   const body=R.group?`<h2>이 3명이 어울려요</h2><p class="s">같이 이야기하면 좋을 그룹이에요.</p>${R.group.map(x=>msCard(m,x,x.u.id===R.odd)).join('')}
     <button class="btn" data-a="mgroup" data-v="${R.group.map(x=>x.u.id).join(',')}">그룹 대화 시작</button>`
    :`<h2>이 사람들과 닮았어요</h2>${R.solo.map(x=>msCard(m,x)+`<div class="row"><button class="chip" style="flex:1" data-a="mask" data-v="${x.u.id}">${st.sent[x.u.id]?'신청을 보냈어요':'대화 신청'}</button><button class="chip on" style="flex:1" data-a="room1" data-v="${x.u.id}">바로 대화</button></div>`).join('')}`;
-  return shell('나와 닮은 사람 찾기',`${body}<div class="row"><button class="chip" style="flex:1" data-a="mredo">마음에 안 들어요 · 다시 찾기</button><button class="chip" style="flex:1" data-a="tab" data-v="live">레이더에서 더 둘러보기</button></div>`,true)};
+  return shell('자동 매칭',`<div class="msw">${body}<div class="row"><button class="chip" style="flex:1" data-a="mredo">마음에 안 들어요 · 다시 찾기</button><button class="chip" style="flex:1" data-a="tab" data-v="live">레이더에서 더 둘러보기</button></div></div>`,true,'auto')};
 // 가상 캐릭터(체험용)와의 신청·대화: 로그인(서버) 상태에서도 목록에 같이 보이도록 로컬 상태를 따로 읽는다
 const demoReq=()=>{const now=Date.now();st.sentAt=st.sentAt||{};let ch=0;
   Object.keys(st.sent).forEach(id=>{if(st.sent[id]==='wait'&&now-(st.sentAt[id]||0)>3500){st.sent[id]='ok';ch=1}});if(ch)save();
@@ -812,7 +811,7 @@ const dbgHTML=()=>{
 };
 
 // 하단 내비: LIVE / 대화 / MY. tab 을 주면 최상위 화면(뒤로가기 없음 + 하단 내비), 안 주면 하위 화면(뒤로가기)
-const NAV=[['live','LIVE'],['chat','대화'],['my','아카이브']];
+const NAV=[['live','LIVE'],['chat','대화'],['auto','자동 매칭']];
 // --- 아이콘·로고·배경 (모두 인라인 SVG, 색은 CSS 변수)
 const SV=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICO={
@@ -827,6 +826,7 @@ const ICO={
   me:SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
   exit:SV('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'),
   bars:SV('<path d="M6 20v-8M12 20V5M18 20v-6"/>'),
+  spark:SV('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>'),
   chev:SV('<path d="M6 9l6 6 6-6"/>'),
   chevr:SV('<path d="M9 6l6 6-6 6"/>'),
   layers:SV('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>')
@@ -835,7 +835,7 @@ const zico=n=>/전시/.test(n)?ICO.frame:/로비/.test(n)?ICO.sofa:ICO.pin;
 const LOGO='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="15" cy="14" r="9" fill="var(--art1)"/><circle cx="26" cy="22" r="8" fill="var(--accent)"/><circle cx="13" cy="29" r="5.5" fill="var(--art3)"/></svg>';
 const ART=`<div class="bgart" aria-hidden="true"><svg class="s1" viewBox="0 0 300 340"><path d="M0 70C40 8 150 -6 220 44c70 50 90 140 40 210-40 56-120 80-190 70L0 330z"/></svg><svg class="s2" viewBox="0 0 260 220"><path d="M0 200 200 20l34 4-60 130z"/></svg><svg class="s3" viewBox="0 0 480 420"><path d="M480 80C380 90 300 150 250 250 215 320 150 380 90 420h390z"/></svg><svg class="s4" viewBox="0 0 360 300"><path d="M360 40C290 30 220 80 190 150 165 205 120 250 60 300h300z"/></svg><svg class="s5" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"/></svg><svg class="ln" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M0 650C110 530 190 450 262 412"/><path vector-effect="non-scaling-stroke" d="M1000 540C900 570 840 680 818 770"/><path vector-effect="non-scaling-stroke" d="M30 330h14M37 323v14"/><path vector-effect="non-scaling-stroke" d="M968 120h14M975 113v14"/><path vector-effect="non-scaling-stroke" d="M940 150h40M952 162h28M964 174h16"/></svg><svg class="dots" viewBox="0 0 120 120"><defs><pattern id="dp" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3"/></pattern></defs><rect width="120" height="120" fill="url(#dp)"/></svg><span class="cap">REAL-TIME<br>EMOTION<br>MATCHING</span></div>`;
 
-const navHTML=t=>{const n=badgeN();return`<nav class="nav">${NAV.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}">${ICO[k==='my'?'layers':k]}<span>${l}</span>${k==='chat'&&n?`<u>${n}</u>`:''}</button>`).join('')}</nav>`};
+const navHTML=t=>{const n=badgeN();return`<nav class="nav">${NAV.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}">${ICO[k==='my'?'layers':k==='auto'?'spark':k]}<span>${l}</span>${k==='chat'&&n?`<u>${n}</u>`:''}</button>`).join('')}</nav>`};
 const segHTML=x=>`<div class="seg"><span class="st"><i></i>LIVE</span><button class="${x==='live'?'on':''}" data-a="seg" data-v="live">LIVE MATCHING</button><button class="${x==='disc'?'on':''}" data-a="seg" data-v="disc">DISCOVER</button></div>`;
 const topHTML=sub=>{const sb=(k,ic,l)=>`<button class="ibt ${sub===k?'on':''}" data-a="seg" data-v="${k}" aria-label="${l}" title="${l}">${ic}</button>`;const tr=WIDE.matches?(()=>{const mm=me(),n=badgeN();return(sub==='disc'?`<button class="chip bk2" data-a="seg" data-v="live">${ICO.live}레이더로</button>`:'')+`<button class="ibt bell" data-a="tab" data-v="chat" aria-label="알림">${ICO.bell}${n?'<u></u>':''}</button><button class="pfw" data-a="tab" data-v="my" aria-label="프로필"><span class="av">${mm?CV(mm,'lite','100%'):''}</span>${ICO.chev}</button>`})():`${sb('live',ICO.live,'LIVE MATCHING')}${sb('disc',ICO.disc,'DISCOVER')}`;
   return`<div class="mtop"><div class="brand">${LOGO}<b>EMOTION MATCH</b></div><div class="tr">${tr}</div></div>`};
@@ -986,6 +986,7 @@ root.addEventListener('click',e=>{
   if(a==='nickok'){const n=$('nk').value.trim();if(!n)return;const fm=ctx.fromMy;sb.from('profiles').upsert({id:USER.id,nickname:n}).then(({error})=>{if(error){$('lmsg').textContent='저장하지 못했어요: '+error.message;return}PROF={nickname:n};localStorage.removeItem('em_open_match');stack=[];ctx={};V=fm?'my':'live';draw();toLive()});return}
   if(a==='logout'){sb.auth.signOut().then(()=>{USER=null;PROF=null;RQ=null;RU={};LK=null;KNOWN=null;localStorage.removeItem('em_open_match');root.classList.remove('show')});return}
   if(a==='back')back();else if(a==='close'){root.classList.remove('show')}
+  else if(a==='tab'&&v==='auto'){clr();stack=[];ctx={mode:Math.random()<.5?'solo':'group',round:0,ms:'seek'};V='mstart';draw();timers.push(setTimeout(()=>{if(V==='mstart'){ctx.ms='res';draw()}},1900))}
   else if(a==='tab'){const to=v==='live'?'live':v==='chat'?'reqs':'my';if(to==='live'&&(V==='live'||V==='disc'))return;if(to===V)return;clr();stack=[];ctx={};V=to;draw();toLive()}
   else if(a==='seg'){if(v===V)return;clr();stack=[];V=v;if(v==='disc')DL=null;draw();toLive()}
   else if(a==='nickedit')go('nick',{fromMy:1});
@@ -1025,7 +1026,7 @@ root.addEventListener('click',e=>{
   else if(a==='mroom')openSrvRoom(v);
   else if(a==='tedit'){ctx.edit=!ctx.edit;draw()}
   else if(a==='mmode'){ctx.mode=v;ctx.round=0;ctx.ms='seek';draw();timers.push(setTimeout(()=>{if(V==='mstart'){ctx.ms='res';draw()}},1900))}
-  else if(a==='mredo'){ctx.round=(ctx.round||0)+1;ctx.ms='seek';draw();timers.push(setTimeout(()=>{if(V==='mstart'){ctx.ms='res';draw()}},1200))}
+  else if(a==='mredo'){ctx.round=(ctx.round||0)+1;ctx.mode=Math.random()<.5?'solo':'group';ctx.ms='seek';draw();timers.push(setTimeout(()=>{if(V==='mstart'){ctx.ms='res';draw()}},1200))}
   else if(a==='mgroup'){const ids=v.split(',');ids.forEach(i=>{if(st.hid)delete st.hid['d:'+i]});save();openRoom(ids)}
   else if(a==='mask'){const u=U(v);if(!u||st.sent[v])return;if(u.real){b.disabled=true;sendReq(u).then(()=>draw()).catch(er=>{ctx.msg=er.message||String(er);draw()})}else{if(st.hid)delete st.hid['d:'+v];st.sent[v]='wait';st.sentAt=st.sentAt||{};st.sentAt[v]=Date.now();save();draw();timers.push(setTimeout(()=>{st.sent[v]='ok';save();if(V==='mstart'||V==='reqs')draw()},3500))}}
   else if(a==='hide'||a==='hideall'){v.split(',').forEach(hideRoom);const wasRoom=V==='room';if(wasRoom){clr();stack=[];ctx={};V='reqs'}draw()}
