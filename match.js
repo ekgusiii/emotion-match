@@ -653,7 +653,7 @@ async function poll(){
     if(a.data)list=a.data.map(toU);count=b.data||0}catch(e){}}
   const demo=!list.length,nreal=list.length;
   if(demo||FAKE_USERS){const Z=ZONES.length?ZONES:ZONES_MOCK;
-    const FZ=[1,0,1,2,1,3,2,1,0,2,1,3,2,0],fk=USERS.filter(u=>u.live).slice(0,demo?8:14).map((u,i)=>{const zz=Z[FZ[i%FZ.length]%Z.length];return Object.assign({},u,{demo:true,zid:zz.id,zname:zz.name})});
+    const pz=pr().zone,fk=USERS.map(u=>({u,k:hz(u.id+'#'+pz)})).sort((a,b)=>a.k-b.k).map(x=>x.u).slice(0,demo?7+(Math.abs(+pz||0)%3):14).map((u,i)=>{const zz=Z[(i+Math.floor(hz(u.id+'z'+pz)*3)+(Math.abs(+pz||0)))%Z.length];return Object.assign({},u,{demo:true,zid:zz.id,zname:zz.name})}); // 선택한 구역마다 다른 캐릭터·구역 배분
     list=demo?fk:list.concat(fk);count=(demo?0:count)+(FAKE_USERS?fk.length:0)}
   const sig=list.map(u=>u.id+'/'+u.zid).join()+'|'+count+'|'+demo;
   if(LV&&LV.sig===sig)return;
@@ -664,9 +664,9 @@ setInterval(()=>{if(!document.hidden)poll()},10000);
 const hz=k=>{let h=2166136261;for(const c of String(k)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return((h>>>0)%10000)/10000};
 function layout(list,m){
   const zs=ZONES.map(z=>z.id),N=zs.length+1,sw=Math.PI*2/N,mz=pr().zone;
-  const P=list.slice(0,14).map(u=>{const sc=sim(m,u),zi=u.zid==null?zs.length:Math.max(0,zs.indexOf(u.zid));
-    const r=.5+.22*hz(u.id+'r');
-    const an=-Math.PI/2+zi*sw+(.14+.72*hz(u.id))*sw;return{u,sc,x:Math.cos(an)*r,y:Math.sin(an)*r}});
+  const P=list.slice(0,14).map(u=>{const sd=u.demo?'@'+mz:'',sc=u.demo?Math.max(8,Math.min(95,sim(m,u)+(hz(u.id+'s'+mz)-.5)*50)):sim(m,u),zi=u.zid==null?zs.length:Math.max(0,zs.indexOf(u.zid));
+    const r=.5+.22*hz(u.id+'r'+sd);
+    const an=-Math.PI/2+zi*sw+(.14+.72*hz(u.id+sd))*sw;return{u,sc,x:Math.cos(an)*r,y:Math.sin(an)*r}});
   for(let it=0;it<24;it++)for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001;if(d<.3){const k=(.3-d)/2/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}}
   P.forEach(p=>{const d=Math.hypot(p.x,p.y)||.001;if(d>.78){p.x*=.78/d;p.y*=.78/d}if(d<.36){p.x*=.36/d;p.y*=.36/d}p.r=Math.hypot(p.x,p.y)});
   return P.sort((a,b)=>b.r-a.r);
