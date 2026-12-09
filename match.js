@@ -248,6 +248,15 @@ const css=document.createElement('style');css.textContent=`
 #mt .vpop{animation:popin .26s cubic-bezier(.22,1,.36,1)}
 @keyframes popin{from{opacity:0;margin-top:0}to{opacity:1;margin-top:10px}}
 @media (prefers-reduced-motion:reduce){#mt *,#mt.show{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* 자동 매칭: 찾는 중 화면 — 가운데 큰 보라 구체 + 그라데이션 */
+#mt .seek{--so:min(58vw,40dvh,260px);position:relative;min-height:calc(100dvh - 210px);display:flex;align-items:center;justify-content:center;text-align:center;padding:36px 0}
+#mt .seek .stx{position:absolute;left:0;right:0;top:calc(50% + var(--so)/2 + 34px)}#mt .seek .stx h2{margin:0 0 6px}
+#mt .sorb{position:relative;width:var(--so);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.7),rgba(255,255,255,0) 42%),radial-gradient(circle at 50% 55%,rgba(var(--accent-rgb),.55),rgba(var(--accent2-rgb),.55) 55%,rgba(var(--accent2-rgb),.12) 100%);
+  box-shadow:0 0 50px 12px rgba(var(--accent2-rgb),.45),inset 0 -18px 40px rgba(var(--accent-rgb),.25);animation:sbreath 2.6s ease-in-out infinite}
+#mt .sorb i{position:absolute;inset:-8%;border-radius:50%;background:conic-gradient(from 0deg,rgba(var(--accent-rgb),0),rgba(var(--accent-rgb),.28),rgba(255,170,130,.22),rgba(var(--accent-rgb),0) 70%);filter:blur(16px);animation:sspin 5.5s linear infinite;z-index:-1}
+@keyframes sbreath{50%{transform:scale(1.07)}}
+@keyframes sspin{to{transform:rotate(360deg)}}
 #mt .msw{display:flex;flex-direction:column;gap:12px}
 @media (min-width:1024px){#mt .msw{width:min(560px,100%);margin:0 auto}}
 /* ===== Desktop(1024+): 레퍼런스 구조 — 헤더(알림·프로필) / 중앙 제목·구역 / 큰 레이더 / 왼쪽 정보 카드 / 와이드 내비. 색은 기존 크림·라벤더·오렌지 ===== */
@@ -732,7 +741,7 @@ const msResult=(m)=>{const rk=msPool().map(u=>({u,s:sim(m,u)})).sort((a,b)=>b.s-
 const msCard=(m,x,odd)=>`<div class="card"><div class="row" style="align-items:center">${CV(x.u,"lite","52px")}<div style="flex:1"><b>${x.u.name}</b><br><span>${x.s}% 비슷해요 · 체험용 점수</span></div></div><span>${msReason(m,x.u,odd)}</span></div>`;
 const mstartHTML=(m)=>{
   if(!ctx.mode)ctx.mode=Math.random()<.5?'solo':'group';
-  if(ctx.ms==='seek')return shell('자동 매칭',`<h2>비슷한 감상을 찾는 중</h2><div class="pulse"></div><p class="s">감정 키워드와 작품을 맞춰보고 있어요</p>`,true,'auto');
+  if(ctx.ms==='seek')return shell('자동 매칭',`<div class="seek"><div class="sorb"><i></i></div><div class="stx"><h2>비슷한 감상을 찾는 중</h2><p class="s">감정 키워드와 작품을 맞춰보고 있어요</p></div></div>`,true,'auto');
   const R=msResult(m),selIds=Object.keys(ctx.sel||{}).filter(i=>ctx.sel[i]);
   const body=R.group?`<h2>이 3명이 어울려요</h2><p class="s">같이 이야기하면 좋을 그룹이에요.</p>${R.group.map(x=>msCard(m,x,x.u.id===R.odd)).join('')}
     <button class="btn" data-a="mgroup" data-v="${R.group.map(x=>x.u.id).join(',')}">그룹 대화 시작</button>`
