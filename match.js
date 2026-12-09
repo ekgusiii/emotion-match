@@ -213,6 +213,16 @@ const css=document.createElement('style');css.textContent=`
   #mt .orb{margin:0 auto;width:min(100%,max(270px,calc(100vh - 450px)))}
 }
 @media (max-width:400px){#mt .seg .st{display:none}#mt .seg button{padding:10px 16px;font-size:13px}#mt .chip.z{padding:0 12px;height:40px;font-size:12.5px}}
+/* LIVE 모바일 리디자인: 레이더 확대(화면 폭 거의 전부) + 하단 패널 컴팩트 */
+@media (max-width:640px){
+  #mt .bd.lv-live{gap:8px;padding-top:4px}
+  #mt .bd.lv-live .orb{align-self:center;margin:0 -10px;width:min(calc(100% + 20px),max(290px,calc(100vh - 400px)));width:min(calc(100% + 20px),max(290px,calc(100dvh - 400px)))}
+  #mt .bd.lv-live .lpanel{margin-top:2px;padding:8px 14px;border-radius:22px}
+  #mt .bd.lv-live .loc .pn{width:36px;height:36px}#mt .bd.lv-live .loc .pn svg{width:18px;height:18px}
+  #mt .bd.lv-live .loc b{font-size:14px}#mt .bd.lv-live .loc small{margin-top:1px}
+  #mt .bd.lv-live .lpanel>.row{margin-top:6px}
+  #mt .bd.lv-live .lpanel>.row .chip{height:30px}
+}
 `;
 const tcssv=document.createElement('style');tcssv.id='em-themes';tcssv.textContent=themeCSS();document.head.appendChild(tcssv);
 document.head.appendChild(css);
