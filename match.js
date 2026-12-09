@@ -728,15 +728,15 @@ const msReason=(m,u,odd)=>{if(odd)return'결이 다른 사람도 한 명 섞었�
   return'감정의 결이 비슷해요.'};
 const msResult=(m)=>{const rk=msPool().map(u=>({u,s:sim(m,u)})).sort((a,b)=>b.s-a.s),n=rk.length,r=ctx.round||0;
   if(ctx.mode==='group'){const i=(r*2)%Math.max(1,n-4),a=rk[i],b=rk[(i+1)%n],o=rk[Math.min(n-1,Math.floor(n/2)+r%3)];return{group:[a,b,o].filter(Boolean),odd:o&&o.u.id}}
-  return{solo:[0,1,2].map(k=>rk[(r*3+k)%n])}};
+  return{solo:[0,1,2,3,4].map(k=>rk[(r*5+k)%n])}};
 const msCard=(m,x,odd)=>`<div class="card"><div class="row" style="align-items:center">${CV(x.u,"lite","52px")}<div style="flex:1"><b>${x.u.name}</b><br><span>${x.s}% 비슷해요 · 체험용 점수</span></div></div><span>${msReason(m,x.u,odd)}</span></div>`;
 const mstartHTML=(m)=>{
   if(!ctx.mode)ctx.mode=Math.random()<.5?'solo':'group';
   if(ctx.ms==='seek')return shell('자동 매칭',`<h2>비슷한 감상을 찾는 중</h2><div class="pulse"></div><p class="s">감정 키워드와 작품을 맞춰보고 있어요</p>`,true,'auto');
-  const R=msResult(m);
+  const R=msResult(m),selIds=Object.keys(ctx.sel||{}).filter(i=>ctx.sel[i]);
   const body=R.group?`<h2>이 3명이 어울려요</h2><p class="s">같이 이야기하면 좋을 그룹이에요.</p>${R.group.map(x=>msCard(m,x,x.u.id===R.odd)).join('')}
     <button class="btn" data-a="mgroup" data-v="${R.group.map(x=>x.u.id).join(',')}">그룹 대화 시작</button>`
-   :`<h2>이 사람들과 닮았어요</h2>${R.solo.map(x=>msCard(m,x)+`<div class="row"><button class="chip" style="flex:1" data-a="mask" data-v="${x.u.id}">${st.sent[x.u.id]?'신청을 보냈어요':'대화 신청'}</button><button class="chip on" style="flex:1" data-a="room1" data-v="${x.u.id}">바로 대화</button></div>`).join('')}`;
+   :`<h2>이 사람들과 닮았어요</h2>${R.solo.map(x=>msCard(m,x)+`<div class="row"><button class="chip" style="flex:1" data-a="mask" data-v="${x.u.id}">${st.sent[x.u.id]?'신청을 보냈어요':'대화 신청'}</button><button class="chip on" style="flex:1" data-a="room1" data-v="${x.u.id}">바로 대화</button><button class="chip ${(ctx.sel||{})[x.u.id]?'on':''}" style="flex:1" data-a="msel" data-v="${x.u.id}">${(ctx.sel||{})[x.u.id]?'✓ 선택됨':'선택'}</button></div>`).join('')}${selIds.length>1?`<button class="btn" data-a="mgroup" data-v="${selIds.join(',')}">선택한 ${selIds.length}명과 그룹 대화</button>`:selIds.length?'<p class="s">한 명 더 선택하면 그룹 대화를 시작할 수 있어요.</p>':'<p class="s">마음에 드는 사람을 여러 명 선택해서 함께 대화할 수도 있어요.</p>'}`;
   return shell('자동 매칭',`<div class="msw">${body}<div class="row"><button class="chip" style="flex:1" data-a="mredo">마음에 안 들어요 · 다시 찾기</button><button class="chip" style="flex:1" data-a="tab" data-v="live">레이더에서 더 둘러보기</button></div></div>`,true,'auto')};
 // 가상 캐릭터(체험용)와의 신청·대화: 로그인(서버) 상태에서도 목록에 같이 보이도록 로컬 상태를 따로 읽는다
 const demoReq=()=>{const now=Date.now();st.sentAt=st.sentAt||{};let ch=0;
@@ -1026,7 +1026,8 @@ root.addEventListener('click',e=>{
   else if(a==='mroom')openSrvRoom(v);
   else if(a==='tedit'){ctx.edit=!ctx.edit;draw()}
   else if(a==='mmode'){ctx.mode=v;ctx.round=0;ctx.ms='seek';draw();timers.push(setTimeout(()=>{if(V==='mstart'){ctx.ms='res';draw()}},1900))}
-  else if(a==='mredo'){ctx.round=(ctx.round||0)+1;ctx.mode=Math.random()<.5?'solo':'group';ctx.ms='seek';draw();timers.push(setTimeout(()=>{if(V==='mstart'){ctx.ms='res';draw()}},1200))}
+  else if(a==='msel'){ctx.sel=ctx.sel||{};ctx.sel[v]=!ctx.sel[v];draw()}
+  else if(a==='mredo'){ctx.sel={};ctx.round=(ctx.round||0)+1;ctx.mode=Math.random()<.5?'solo':'group';ctx.ms='seek';draw();timers.push(setTimeout(()=>{if(V==='mstart'){ctx.ms='res';draw()}},1200))}
   else if(a==='mgroup'){const ids=v.split(',');ids.forEach(i=>{if(st.hid)delete st.hid['d:'+i]});save();openRoom(ids)}
   else if(a==='mask'){const u=U(v);if(!u||st.sent[v])return;if(u.real){b.disabled=true;sendReq(u).then(()=>draw()).catch(er=>{ctx.msg=er.message||String(er);draw()})}else{if(st.hid)delete st.hid['d:'+v];st.sent[v]='wait';st.sentAt=st.sentAt||{};st.sentAt[v]=Date.now();save();draw();timers.push(setTimeout(()=>{st.sent[v]='ok';save();if(V==='mstart'||V==='reqs')draw()},3500))}}
   else if(a==='hide'||a==='hideall'){v.split(',').forEach(hideRoom);const wasRoom=V==='room';if(wasRoom){clr();stack=[];ctx={};V='reqs'}draw()}
