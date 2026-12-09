@@ -500,13 +500,18 @@ const CHARS=[
  {id:240,n:'날개솜',src:'assets/cut/char_240.webp?v=1796930000',h:[298,328],aff:{'설렘':0.7,'아름다움':0.7}}
 ];
 function pickChar(A,sd){
+  // 감정과 어울리는 상위 후보(약 30개) 안에서 가중 무작위로 고른다. 최근에 나온 캐릭터는 확률을 크게 낮춰 매번 다른 캐릭터가 나오게 한다.
   const rr=rng(sd.lay),ex=sd.ex||[];
-  const all=CHARS.map(c=>{let s=0;for(const e in A.w)s+=A.w[e]*(c.aff[e]||0);return[c,s+rr()*.6]}).sort((a,b)=>b[1]-a[1]);
-  if(!ex.length)return all;
-  // 다시 생성: 방금 본 캐릭터는 빼고, 감정과 잘 맞는 상위 후보 중에서 무작위로 고른다
-  const rest=all.filter(x=>!ex.includes(x[0].id)),k=Math.min(10,rest.length),i=Math.floor(Math.pow(rr(),1.4)*k);
-  const pick=rest[i];return[pick,...rest.filter(x=>x!==pick)];
+  let rec=[];try{rec=JSON.parse(localStorage.getItem('em_recent')||'[]')}catch(e){}
+  const base=CHARS.map(c=>{let s=0;for(const e in A.w)s+=A.w[e]*(c.aff[e]||0);return[c,s]});
+  const sorted=base.slice().sort((a,b)=>b[1]-a[1]);
+  const pool=sorted.filter(x=>!ex.includes(x[0].id)).slice(0,ex.length?60:48);
+  const mx=pool.length?pool[0][1]:0;
+  const wts=pool.map(x=>{let w=mx>0?Math.exp(2*(x[1]/mx-1))+.15:1;if(rec.includes(x[0].id))w*=.1;return w});
+  let t=rr()*wts.reduce((p,q)=>p+q,0),i=0;for(;i<pool.length-1;i++){t-=wts[i];if(t<=0)break}
+  const pick=pool[i];return[pick,...sorted.filter(x=>x!==pick)];
 }
+const noteRecent=id=>{try{let r=JSON.parse(localStorage.getItem('em_recent')||'[]');r=r.filter(x=>x!==id);r.push(id);localStorage.setItem('em_recent',JSON.stringify(r.slice(-40)))}catch(e){}};
 function design(A,T,sd,ov){
   const sc=pickChar(A,sd),c=sc[0][0];
   const P={sd,T,A,c,idx:c.id,name:c.n,h1:c.h[0],h2:c.h[1],size:ov.size,rot:ov.rot,x:ov.x,fx:ov.fx,ov};
@@ -719,12 +724,12 @@ function replayGen(ms){const st=$('stage');st.classList.remove('gen');void st.of
 function generate(){
   S.work=$('wk1').value.trim()||null;S.artist=$('ar1').value.trim()||null;S.note=$('nt1').value.trim()||null;
   S.A=analyze($('tx').value.trim(),[...S.kws]);S.T=traits(S.A);S.hist=[];S.sd=newSeeds();S.ov=randOv(S.sd);S.ov0={...S.ov};S.tool='color';
-  S.step=1;ui();rebuild();replayGen(1500);
+  S.step=1;ui();rebuild();if(S.P)noteRecent(S.P.idx);replayGen(1500);
   const ph=['감정의 결을 읽는 중','형태를 찾는 중','움직임을 입히는 중'];let i=0;$('sub').textContent=ph[0];
   const iv=setInterval(()=>{i++;if(i<ph.length)$('sub').textContent=ph[i]},480);
   setTimeout(()=>{clearInterval(iv);S.step=2;ui()},1500);
 }
-function regen(){S.hist=(S.hist||[]);if(S.P)S.hist.push(S.P.idx);S.sd=newSeeds();S.sd.ex=S.hist.slice(-8);S.ov=randOv(S.sd);S.ov0={...S.ov};S.tool='color';rebuild();if($('nm2').dataset.auto==='1')$('nm2').value=autoName();tools();replayGen(1200)}
+function regen(){S.hist=(S.hist||[]);if(S.P)S.hist.push(S.P.idx);S.sd=newSeeds();S.sd.ex=S.hist.slice(-8);S.ov=randOv(S.sd);S.ov0={...S.ov};S.tool='color';rebuild();if(S.P)noteRecent(S.P.idx);if($('nm2').dataset.auto==='1')$('nm2').value=autoName();tools();replayGen(1200)}
 
 const TOOLS=[['color','색'],['shape','형태'],['face','표정'],['tex','질감'],['size','크기'],['motion','움직임'],['fx','효과']];
 const chipRow=(items,cur,k)=>items.map(([v,l])=>`<button class="chip sm ${cur===v?'on':''}" data-v="${v}"${k?` data-k="${k}"`:''}>${l}</button>`).join('');
