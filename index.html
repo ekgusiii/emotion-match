@@ -70,7 +70,7 @@ details#opt .fld{margin-top:8px}
 .cvw{width:min(100%,54dvh);aspect-ratio:1;max-height:100%}
 .cvw{position:relative}
 .cvw canvas{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;position:relative;z-index:1}
-.cvw::after{content:'';position:absolute;left:18%;right:18%;bottom:3%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,50,80,.22),rgba(60,50,80,0));filter:blur(3px);pointer-events:none}
+.cvw::after{content:'';position:absolute;left:18%;right:18%;bottom:3%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,50,80,.34),rgba(60,50,80,0));filter:blur(4px);pointer-events:none}
 #fxb,#fxn{position:absolute;left:-25%;top:-25%;width:150%;height:150%;pointer-events:none}#fxb{z-index:0}#fxn{z-index:2}
 .cvw.sh::after{opacity:0}
 #fxc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
@@ -582,13 +582,14 @@ const newOv=()=>({fxs:1,fxo:1,fxd:1,fxr:1,size:1,rot:0,x:0,motion:null,fx:null,h
 /* 즉석 변주: 확정 이미지 6장은 그대로 두고, 색 치우침·몸 비율·눈빛·질감을 시드로 살짝씩 다르게 시작한다.
    이 값이 '생성된 처음 모습'(S.ov0)이고, 슬라이더의 ↺ 는 여기로 되돌린다. */
 function randOv(sd){
+  // 원본 시트의 선명한 질감·하이라이트가 그대로 살도록 색·질감 가공은 최소로만 한다.
+  // (색조/채도/밝기/질감 가공은 픽셀을 다시 계산해서 디테일이 뭉개지므로, 기본값은 '원본 그대로')
   const r=rng((sd.shape^sd.pal*7)>>>0),u=(a,b)=>a+(b-a)*r(),o=newOv();
-  o.hue=Math.round(u(-45,45)/5)*5;o.sat=+u(.9,1.35).toFixed(2);o.lit=+u(.96,1.08).toFixed(2);
-  o.sq=+u(-.45,.45).toFixed(2);o.skew=+u(-6,6).toFixed(1);o.jelly=r()<.4?+u(.1,.5).toFixed(2):0;
-  o.size=+u(.92,1.08).toFixed(2);o.rot=Math.round(u(-8,8));
-  o.pupil=+u(.85,1.4).toFixed(2);o.lid=r()<.3?+u(.1,.4).toFixed(2):0;
+  if(r()<.35)o.hue=Math.round(u(-14,14)/2)*2;
+  o.sq=+u(-.3,.3).toFixed(2);o.skew=+u(-4,4).toFixed(1);o.jelly=r()<.3?+u(.1,.4).toFixed(2):0;
+  o.size=+u(.94,1.06).toFixed(2);o.rot=Math.round(u(-6,6));
+  o.pupil=+u(.9,1.3).toFixed(2);o.lid=r()<.25?+u(.1,.3).toFixed(2):0;
   const g=r();o.gaze=g<.5?'auto':g<.62?'front':g<.76?'down':g<.88?'up':'side';
-  const t=r();if(t>.62){o.tex=t<.74?'soft':t<.85?'fuzzy':t<.93?'glossy':'sharp';o.ta=+u(.35,.7).toFixed(2)}
   return o}
 S.ov=newOv();S.ov0=null;
 function newSeeds(){return{pal:r32(),shape:r32(),face:r32(),lay:r32()}}
