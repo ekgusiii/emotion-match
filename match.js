@@ -235,19 +235,16 @@ const css=document.createElement('style');css.textContent=`
 #mt button:active,#mt .chip:active{transform:scale(.96)}
 #mt .nav button:active{transform:scale(.97)}
 @media (hover:hover){
-  #mt .chip:hover,#mt .card:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(var(--shadow-rgb),.1)}
   #mt .nav button:hover{background:rgba(var(--ink-rgb),.05)}
   #mt .nav button.on:hover{background:var(--on-bg)}
 }
 #mt.show{animation:mtin .45s cubic-bezier(.22,1,.36,1)}
 @keyframes mtin{from{opacity:0}to{opacity:1}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-#mt .bd.vin{animation:fadein .35s ease}
+#mt .bd.vin{animation:fadein .28s ease-out}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
-#mt .bd.vin>*:not(#sheetbox){animation:rise .5s cubic-bezier(.22,1,.36,1) both}
-#mt .bd.vin>*:nth-child(2){animation-delay:.04s}#mt .bd.vin>*:nth-child(3){animation-delay:.08s}#mt .bd.vin>*:nth-child(4){animation-delay:.12s}#mt .bd.vin>*:nth-child(n+5){animation-delay:.16s}
-#mt .orbw.soft .orb{animation:orbsoft .5s cubic-bezier(.22,1,.36,1)}
-@keyframes orbsoft{from{opacity:.35;transform:scale(.97)}to{opacity:1;transform:none}}
+#mt .orbw.soft .orb{animation:orbsoft .35s ease-out}
+@keyframes orbsoft{from{opacity:.6}to{opacity:1}}
 #mt .vpop{animation:popin .26s cubic-bezier(.22,1,.36,1)}
 @keyframes popin{from{opacity:0;margin-top:0}to{opacity:1;margin-top:10px}}
 @media (prefers-reduced-motion:reduce){#mt *,#mt.show{animation-duration:.01ms!important;transition-duration:.01ms!important}}
@@ -579,7 +576,7 @@ const ntHTML=()=>{
 
 // ================= LIVE: 공간 참여 · 구역 · 원형 배치 · 신호 =================
 const ZONES_MOCK=[{id:1,name:'입구'},{id:2,name:'중앙홀'},{id:3,name:'전시실'},{id:4,name:'로비'}];
-let EXH=null,ZONES=ZONES_MOCK,LV=null,DL=null,beatT=0;
+let EXH=null,ZONES=ZONES_MOCK,LV=null,LVold=null,DL=null,beatT=0;
 const PR0={joined:false,zone:null,share:false,accept:true,meet:false,pub:true};
 const pr=()=>Object.assign({},PR0,st.pr||{});
 const myRec=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('em_chars')||'[]')}catch(e){}return a[a.length-1]||{}};
@@ -660,7 +657,7 @@ async function poll(){
     list=demo?fk:list.concat(fk);count=(demo?0:count)+(FAKE_USERS?fk.length:0)}
   const sig=list.map(u=>u.id+'/'+u.zid).join()+'|'+count+'|'+demo;
   if(LV&&LV.sig===sig)return;
-  LV={list,count,demo,sig};if(V==='live')draw();
+  LV={list,count,demo,sig};LVold=null;if(V==='live')draw();
 }
 setInterval(()=>{if(!document.hidden)poll()},10000);
 // --- 원형 배치: 각도 = 구역 부채꼴, 거리는 유사도와 무관(고정 띠), 감정 유사도는 캐릭터 크기·선명도로 표현 (지도·GPS 아님). 평면도로 바꿀 땐 이 함수만 교체
@@ -747,7 +744,7 @@ const wideLeft=(p,L)=>{const z=ZONES.find(x=>x.id===p.zone);
   return`<div class="wl"><div class="wc"><div class="wr"><span class="pn">${ICO.pin}</span><div><b>현재 위치</b><small>${z?z.name:'구역을 선택해 주세요'}</small></div></div><div class="wr"><span class="pn">${ICO.live}</span><div><b>${p.share?'위치 공유 중':'위치 공유 꺼짐'}</b></div>${tgl(p.share,'share')}</div><button class="wr wb" data-a="venue"><span class="pn">${ICO.pin}</span><div><b>전시장 위치 선택</b></div>${ICO.chevr}</button></div><div class="wx"><button class="chip" data-a="seg" data-v="disc">${ICO.disc}감상 둘러보기</button><button class="chip" data-a="dbg">${ICO.live}연결 점검</button><button class="chip" data-a="leave">${ICO.exit}참여 종료</button></div></div>`};
 const venueMenu=()=>`<div class="vpop"><small>현재 전시장</small><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b><button class="chip" data-a="close">EMOTION MAKER에서 전시장 바꾸기</button></div>`;
 const liveHTML=(m)=>{
-  const p=pr(),L=LV;
+  const p=pr(),L=LV||LVold;
   if(!p.joined){
     const jp=ctx.jp=ctx.jp||{share:p.share,pub:p.pub,accept:p.accept,meet:p.meet},jz=ctx.jz!==undefined?ctx.jz:p.zone;
     return`<h2>이 공간에 참여해요</h2><p class="s">참여해도 나는 숨은 채로 둘러볼 수 있어요.</p>
@@ -760,7 +757,8 @@ const liveHTML=(m)=>{
     <p class="s">공유를 켜도 구역 이름만 공개돼요. 정확한 위치는 저장되지 않아요.</p>
     <button class="btn" data-a="join">LIVE 둘러보기</button><p class="s" id="lmsg">${ctx.msg||''}</p>`;
   }
-  if(!L){setTimeout(poll,0);return`<h2>불러오는 중</h2><div class="pulse"></div>`}
+  if(!LV)setTimeout(poll,0);
+  if(!L)return`<h2>불러오는 중</h2><div class="pulse"></div>`;
   if(!GZ.tried&&!GZ.on&&!GZ.na&&!GZ.off&&typeof DeviceOrientationEvent!=='undefined'){GZ.tried=true;setTimeout(gzStart,0)}
   const cnt=L.demo?'':`현재 <em>${L.count}</em>명이 이곳에 있어요`;
   return`<div class="lvh"><b>${EXH&&EXH.title?EXH.title:'(임시) 빛과 시간 전'}</b>${WIDE.matches?`<button class="vch" data-a="venue" aria-label="전시장 선택">${ICO.chev}</button>${ctx.vpop?venueMenu():''}`:''}<span>${cnt?ICO.users+cnt:""}</span></div>
@@ -969,8 +967,8 @@ root.addEventListener('click',e=>{
   else if(a==='jz'){ctx.jz=ctx.jz===+v?null:+v;draw()}
   else if(a==='jt'){ctx.jp[v]=!ctx.jp[v];draw()}
   else if(a==='join'){b.disabled=true;ctx.msg='';doJoin().then(()=>{LV=null;draw()}).catch(er=>{ctx.msg='참여하지 못했어요: '+(er.message||er);draw()})}
-  else if(a==='zone'){softNext=true;setPres({local:{zone:+v},db:{zone_id:+v}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
-  else if(a==='share'){const on=!pr().share;setPres({local:{share:on},db:{share_location:on}}).then(()=>{LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
+  else if(a==='zone'){softNext=true;setPres({local:{zone:+v},db:{zone_id:+v}}).then(()=>{LVold=LV;LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
+  else if(a==='share'){const on=!pr().share;setPres({local:{share:on},db:{share_location:on}}).then(()=>{LVold=LV;LV=null;draw()}).catch(er=>{ctx.msg=String(er.message||er);draw()})}
   else if(a==='leave'){(async()=>{try{if(sb&&USER&&EXH)await sb.rpc('presence_leave_v',{p_venue:EXH.id})}catch(e){}stopBeat();blog('leave');st.pr=Object.assign(pr(),{joined:false});save();LV=null;ctx={};draw()})()}
   else if(a==='gaze'){gzToggle()}
   else if(a==='gazeon'){gzEnable(true)}
