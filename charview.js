@@ -437,7 +437,7 @@ export class View{
       if(this.mode==='lite'){cv.addEventListener('pointerenter',this._en=e=>{if(e.pointerType==='mouse')this.until=Infinity});cv.addEventListener('pointerleave',this._lv=()=>{this.until=performance.now()+1600})}
     }
   }
-  wake(ms){this.until=Math.max(this.until===Infinity?0:this.until,performance.now()+ms)}
+  wake(ms){if(this.until===Infinity)return;this.until=Math.max(this.until,performance.now()+ms)}
   get active(){return this.cv.isConnected&&(this.needs||performance.now()<this.until)}
   tick(tt,dt){
     const S=this.spec(),cv=this.cv,I=this.I,G=this.G,BL=this.BL,ov=S.ov,m=S.m,sp=S.speed||1;
