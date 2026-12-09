@@ -690,6 +690,12 @@ async function gzToggle(){
   if(iosPerm()){try{const r=await DeviceOrientationEvent.requestPermission();GZ.denied=r!=='granted'}catch(e){GZ.denied=true}}
   gzStart();draw();
 }
+// 가상 캐릭터(체험용)와의 신청·대화: 로그인(서버) 상태에서도 목록에 같이 보이도록 로컬 상태를 따로 읽는다
+const demoReq=()=>{const now=Date.now();st.sentAt=st.sentAt||{};let ch=0;
+  Object.keys(st.sent).forEach(id=>{if(st.sent[id]==='wait'&&now-(st.sentAt[id]||0)>3500){st.sent[id]='ok';ch=1}});if(ch)save();
+  const ok=[...new Set([...Object.entries(st.sent).filter(([,x])=>x==='ok').map(([id])=>id),...Object.entries(st.inc).filter(([,x])=>x==='ok').map(([id])=>id)])].filter(id=>U(id)&&!U(id).real);
+  const wt=Object.entries(st.sent).filter(([id,x])=>x==='wait'&&U(id)&&!U(id).real).map(([id])=>id);
+  return{ok,wt}};
 const tgl=(on,a,v)=>`<button class="tg ${on?'on':''}" data-a="${a}" ${v?`data-v="${v}"`:''}></button>`;
 const zc=l=>{const c={};l.forEach(u=>{c[u.zid]=(c[u.zid]||0)+1});return c};
 const orbHTML=(m,L)=>{
@@ -852,6 +858,7 @@ function draw(){
     root.innerHTML=shell(u.name,`<div class="me">${CV(u,"full","min(46vw,200px)")}<b>${u.name}</b><div class="row" style="justify-content:center">${kwsOf(u)}</div><span class="pc">${s}% 비슷해요 · 체험용 점수</span></div>
     <div class="card"><span>${u.work?'인상 깊었던 작품 · '+u.work:'남긴 마음'}</span><b style="font-weight:500;line-height:1.5">${u.text}</b></div>
     <div class="row"><button class="btn g" style="flex:1" data-a="like">${liked?'♥ 공감했어요':'♡ 공감'}</button><button class="btn" style="flex:2" data-a="ask" ${sent?'disabled':''}>${sent?'신청을 보냈어요':'대화 신청'}</button></div>
+    <div class="row"><button class="btn g" style="flex:1" data-a="room1" data-v="${u.id}">바로 대화하기 · 체험용 캐릭터</button></div>
     <p class="s">상대가 수락하기 전에는 대화가 열리지 않고, 개인정보는 보이지 않아요.</p>`);
   }else if(V==='reqs'&&SRV()){
     if(!RQ){loadReq().then(()=>{if(V==='reqs')draw()});root.innerHTML=shell('대화','<h2>불러오는 중</h2><div class="pulse"></div>',true,'chat');return}
@@ -859,7 +866,11 @@ function draw(){
     const acc=RQ.mt.map(r=>{const u=toR(r);return`<button class="card" data-a="mroom" data-v="${r.match_id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b>${getUn()[r.match_id]?`<span class="tag" style="background:var(--badge);color:var(--on-badge);margin-left:6px">${getUn()[r.match_id]}</span>`:''}<br><span>${r.last_body?esc(r.last_body.slice(0,30)):'대화 열기'}</span></div></div></button>`}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
     const inc=RQ.inc.map(r=>card(r,toR(r),`<div class="row"><button class="chip" data-a="srvdeny" data-v="${r.request_id}">거절</button><button class="chip on" data-a="srvacc" data-v="${r.request_id}">수락</button></div>`)).join('')||'<p class="s">받은 신청이 없어요</p>';
     const snt=RQ.rq.filter(r=>r.direction==='out'&&r.status==='pending').map(r=>card(r,toR(r),`<span>답을 기다리는 중</span><div class="row"><button class="chip" data-a="srvcancel" data-v="${r.request_id}">신청 취소</button></div>`)).join('')||'<p class="s">보낸 신청이 없어요</p>';
-    root.innerHTML=shell('대화',`<div class="sec">대화</div>${acc}<div class="sec">받은 신청</div>${inc}<div class="sec">보낸 신청</div>${snt}<p class="s" id="lmsg">${ctx.msg||''}</p>`,true,'chat');
+    const dm=demoReq(),dAcc=dm.ok.map(id=>{const u=U(id);return`<button class="card" data-a="room1" data-v="${id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b><br><span>대화 열기 · 체험용 캐릭터</span></div></div></button>`}).join('');
+    const dSnt=dm.wt.map(id=>{const u=U(id);return`<div class="card"><b>${u.name}</b><span>답을 기다리는 중 (체험용 자동 응답)</span></div>`}).join('');
+    const accAll=(RQ.mt.length?acc:'')+dAcc||acc,sntAll=(RQ.rq.some(r=>r.direction==='out'&&r.status==='pending')?snt:'')+dSnt||snt;
+    root.innerHTML=shell('대화',`<div class="sec">대화</div>${accAll}<div class="sec">받은 신청</div>${inc}<div class="sec">보낸 신청</div>${sntAll}<p class="s" id="lmsg">${ctx.msg||''}</p>`,true,'chat');
+    if(dm.wt.length)timers.push(setTimeout(()=>{if(V==='reqs')draw()},3600));
   }else if(V==='reqs'){
     const inc=INCOMING.map(U).map(u=>{const x=st.inc[u.id];return`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","52px")}<div style="flex:1"><b>${u.name}</b><br><span>${sim(m,u)}% 비슷해요</span></div></div>
       <span>${u.text}</span>${x?`<span>${x==='ok'?'수락했어요':'거절했어요'}</span>`:`<div class="row"><button class="chip" data-a="deny" data-v="${u.id}">거절</button><button class="chip on" data-a="accept" data-v="${u.id}">수락</button></div>`}</div>`}).join('');
@@ -952,7 +963,7 @@ root.addEventListener('click',e=>{
   else if(a==='srvdeny'){b.disabled=true;sb.rpc('respond_request',{p_request:v,p_accept:false}).then(async({error})=>{if(error)throw error;await loadReq();draw()}).catch(er=>{ctx.msg=er.message||String(er);draw()})}
   else if(a==='srvcancel'){b.disabled=true;sb.rpc('cancel_request',{p_request:v}).then(async({error})=>{if(error)throw error;await loadReq();draw()}).catch(er=>{ctx.msg=er.message||String(er);draw()})}
   else if(a==='mroom')openSrvRoom(v);
-  else if(a==='ask'){st.sent[ctx.id]='wait';save();draw();const id=ctx.id;timers.push(setTimeout(()=>{st.sent[id]='ok';save();if(V==='user'||V==='reqs')draw()},3500))}
+  else if(a==='ask'){st.sent[ctx.id]='wait';st.sentAt=st.sentAt||{};st.sentAt[ctx.id]=Date.now();save();draw();const id=ctx.id;timers.push(setTimeout(()=>{st.sent[id]='ok';save();if(V==='user'||V==='reqs')draw()},3500))}
   else if(a==='accept'){st.inc[v]='ok';save();openRoom([v])}
   else if(a==='deny'){st.inc[v]='no';save();draw()}
   else if(a==='room1')openRoom([v]);
