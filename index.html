@@ -535,7 +535,7 @@ function design(A,T,sd,ov){
 /* ============ 3. 화면에 올리기 (크기·위치·회전·움직임·작은 효과만) ============ */
 const cv=$('cv'),fxl=$('fx');
 let cur=null;
-import {CUT,CNAME,EYES,MOUTHS,BALLEYES,BALLN,preloadBall,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx,setInterim} from './charview.js?v=1797122000';setInterim(true);
+import {CUT,CNAME,EYES,MOUTHS,BALLEYES,BALLN,preloadBall,loadImg,srcOf,defaultOv,mount,NEWFX,autoFx,setInterim} from './charview.js?v=1797130100';setInterim(true);
 function build(P){
   const k=P.c.id;loadImg(srcOf(k));preloadBall(CUT[k]);
   const f=P.fx||P.fxAuto;
@@ -771,7 +771,11 @@ $('tools').onclick=e=>{const t=e.target.closest('[data-t]');if(!t||t.dataset.t==
 const fillSl=el=>{const mn=+el.min,mx=+el.max;el.style.setProperty('--p',((+el.value-mn)/(mx-mn)*100).toFixed(1)+'%')};
 let lastPoke=0;
 function poke(){const now=performance.now();if(now-lastPoke<160||!window.__v)return;lastPoke=now;const I=window.__v.I;I.hv=-210;I.prv=-3;window.__v.wake(1200)}
-$('adj').oninput=e=>{const k=e.target.dataset.s;if(!k)return;const v=+e.target.value;S.ov[k]=v;rebuild();fillSl(e.target);poke();
+$('adj').oninput=e=>{const k=e.target.dataset.s;if(!k)return;const v=+e.target.value;S.ov[k]=v;
+  const fc=(CUT[S.P&&S.P.idx]||{}).face;
+  if(fc&&fc.paint){const sel=(kk,val)=>{S.ov[kk]=val;const b=[...$('adj').querySelectorAll('.chip[data-k="'+kk+'"]')].forEach(x=>x.classList.toggle('on',x.dataset.v===val))};
+    if(k==='ms'&&!S.ov.mouth&&fc.mouth)sel('mouth','smile');else if(k!=='ms'&&!S.ov.eye)sel('eye','open')}
+  rebuild();fillSl(e.target);poke();
   const b=e.target.parentNode.querySelector('.sv');b.textContent=fmt(v,e.target.dataset.st);b.classList.toggle('ch',v!==(S.ov0||newOv())[k])};
 $('adj').onclick=e=>{
   const r=e.target.closest('[data-r]');
