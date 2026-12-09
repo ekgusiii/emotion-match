@@ -502,6 +502,8 @@ const CHARS=[
 function pickChar(A,sd){
   // 감정과 어울리는 상위 후보(약 30개) 안에서 가중 무작위로 고른다. 최근에 나온 캐릭터는 확률을 크게 낮춰 매번 다른 캐릭터가 나오게 한다.
   const rr=rng(sd.lay),ex=sd.ex||[];
+  // 한 번 뽑은 캐릭터는 색·효과 등을 바꿔도 그대로 유지한다 (sd.pid에 고정)
+  if(sd.pid){const k=CHARS.find(c=>c.id===sd.pid);if(k){const all=CHARS.map(c=>{let s=0;for(const e in A.w)s+=A.w[e]*(c.aff[e]||0);return[c,s]}).sort((x,y)=>y[1]-x[1]);const pk=all.find(x=>x[0]===k);return[pk,...all.filter(x=>x!==pk)]}}
   let rec=[];try{rec=JSON.parse(localStorage.getItem('em_recent')||'[]')}catch(e){}
   const base=CHARS.map(c=>{let s=0;for(const e in A.w)s+=A.w[e]*(c.aff[e]||0);return[c,s]});
   const sorted=base.slice().sort((a,b)=>b[1]-a[1]);
@@ -509,7 +511,7 @@ function pickChar(A,sd){
   const mx=pool.length?pool[0][1]:0;
   const wts=pool.map(x=>{let w=mx>0?Math.exp(2*(x[1]/mx-1))+.15:1;if(rec.includes(x[0].id))w*=.1;return w});
   let t=rr()*wts.reduce((p,q)=>p+q,0),i=0;for(;i<pool.length-1;i++){t-=wts[i];if(t<=0)break}
-  const pick=pool[i];return[pick,...sorted.filter(x=>x!==pick)];
+  const pick=pool[i];sd.pid=pick[0].id;return[pick,...sorted.filter(x=>x!==pick)];
 }
 const noteRecent=id=>{try{let r=JSON.parse(localStorage.getItem('em_recent')||'[]');r=r.filter(x=>x!==id);r.push(id);localStorage.setItem('em_recent',JSON.stringify(r.slice(-40)))}catch(e){}};
 function design(A,T,sd,ov){
