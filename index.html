@@ -31,6 +31,9 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 #vbtn{align-self:center;display:flex;align-items:center;gap:6px;min-height:46px;padding:0 18px;border:none;border-radius:999px;background:rgba(255,255,255,.7);font-size:15px;font-family:inherit;color:var(--ink)}
 #vbtn.on{background:var(--ink);color:#fff}
 #vbtn small{opacity:.55;font-size:11px}
+#vquick{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:-4px}
+#vquick:empty{display:none}
+#vquick button{border:none;border-radius:999px;min-height:36px;padding:0 14px;background:rgba(255,255,255,.55);font-size:13px;font-family:inherit;color:var(--mute)}
 #vback{position:fixed;inset:0;background:rgba(27,26,25,.28);z-index:40;display:none}
 #vback.show{display:block}
 #vsheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:80dvh;display:flex;flex-direction:column;gap:12px;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:#f6f5fb;transform:translateY(105%);transition:transform .28s ease}
@@ -143,6 +146,7 @@ body.ed #tools{min-height:40px}
 
 <div class="scr" id="s1">
   <button id="vbtn" type="button">공간 선택</button>
+  <div id="vquick"></div>
   <textarea id="tx" placeholder="오늘 어떤 마음이었나요?" maxlength="140"></textarea>
   <div class="chips" id="kw"></div>
   <details id="opt"><summary>작품 · 작가 · 메모 남기기 (선택)</summary>
@@ -616,8 +620,17 @@ let FAV=[],NEAR=null,NEARMSG='',LOGGED=false;
 const favIds=()=>new Set(FAV.map(v=>v.id));
 const dist=m=>m==null?'':m<1000?m+'m':(m/1000).toFixed(1)+'km';
 const vcard=(v,fav)=>`<div class="vrow"><button class="vcard" data-v="${v.id}"><i>${esc((v.name||'').charAt(0))}</i><div><b>${esc(v.name)}</b>${v.area||v.distance_m!=null?`<span>${[v.area,v.distance_m!=null?dist(v.distance_m):''].filter(Boolean).map(esc).join(' · ')}</span>`:''}</div></button><button class="hrt ${fav.has(v.id)?'on':''}" data-f="${v.id}" aria-label="즐겨찾기">${fav.has(v.id)?'♥':'♡'}</button></div>`;
-function paintV(){const b=$('vbtn');b.className=S.venue?'on':'';b.innerHTML=S.venue?`${esc(S.venue.name)} <small>변경</small>`:'공간 선택'}
+function paintQ(){
+  const q=$('vquick');if(!q)return;
+  if(S.venue){q.innerHTML='';return}
+  const seen=new Set(),l=[];
+  for(const v of [...FAV,...(NEAR||[])]){if(!seen.has(v.id)&&l.length<3){seen.add(v.id);l.push(v)}}
+  q.innerHTML=l.map(v=>`<button type="button" data-q="${v.id}">${esc(v.name)}</button>`).join('');
+  q._l=l;
+}
+function paintV(){const b=$('vbtn');b.className=S.venue?'on':'';b.innerHTML=S.venue?`${esc(S.venue.name)} <small>변경</small>`:'공간 선택';paintQ()}
 function drawV(){
+  paintQ();
   const q=$('vq').value.trim(),fv=favIds();
   const rc=q?[]:recent();
   $('fav').innerHTML=q?'':FAV.length?`<p class="vsec">내가 픽한 전시장</p>`+FAV.map(v=>vcard(v,fv)).join(''):LOGGED?`<p class="vsec">내가 픽한 전시장</p><p class="hint" style="text-align:left;margin:0 4px 6px">하트를 눌러 자주 가는 공간을 저장해요.</p>`:'';
@@ -662,6 +675,8 @@ async function openV(){$('vq').value='';$('vmsg').textContent='';drawV();findV()
   try{if(navigator.permissions){const st=await navigator.permissions.query({name:'geolocation'});if(st.state==='granted'&&!NEAR)findNear()}}catch(e){}
   $('vback').classList.add('show');$('vsheet').classList.add('show')}
 function closeV(){$('vback').classList.remove('show');$('vsheet').classList.remove('show')}
+$('vquick').onclick=ev=>{const b=ev.target.closest('button[data-q]');if(!b)return;const v=($('vquick')._l||[]).find(x=>x.id===+b.dataset.q);if(!v)return;
+  S.venue={id:v.id,name:v.name,area:v.area||null};pushRecent(S.venue);paintV();check()};
 $('vbtn').onclick=openV;$('vback').onclick=closeV;
 $('vq').oninput=()=>{clearTimeout(vTimer);vTimer=setTimeout(findV,200)};
 $('vsheet').onclick=e=>{
@@ -682,6 +697,8 @@ $('vh').onclick=async e=>{
   }catch(err){$('vh').textContent='요청하지 못했어요. 잠시 뒤 다시 시도해주세요.'}
 };
 paintV();
+loadFav().then(paintQ);
+try{if(navigator.permissions&&navigator.geolocation)navigator.permissions.query({name:'geolocation'}).then(st=>{if(st.state==='granted')findNear()}).catch(()=>{})}catch(e){}
 /* 임시 저장(이 기기): 쓰던 내용이 있으면 이어서 */
 const DK='em_draft';
 function draftSave(){try{if(S.step!==0)return;const d={venue:S.venue,text:$('tx').value,kws:[...S.kws],work:$('wk1').value,artist:$('ar1').value,note:$('nt1').value};
