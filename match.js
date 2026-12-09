@@ -709,10 +709,17 @@ async function gzToggle(){
   if(iosPerm()){try{const r=await DeviceOrientationEvent.requestPermission();GZ.denied=r!=='granted'}catch(e){GZ.denied=true}}
   gzStart();draw();
 }
+// 대화방 정리(나가기): 이 기기에서 목록에서 숨김. 키 d:<캐릭터id> / m:<match_id>
+const hidK=k=>!!(st.hid&&st.hid[k]);
+const hideRoom=k=>{st.hid=st.hid||{};st.hid[k]=1;save()};
+const accCard=(k,u,sub,a,v,badge)=>ctx.edit
+  ?`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b><br><span>${sub}</span></div><button class="chip" data-a="hide" data-v="${k}">나가기</button></div></div>`
+  :`<button class="card" data-a="${a}" data-v="${v}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b>${badge||''}<br><span>${sub}</span></div></div></button>`;
+const editBar=ks=>ks.length?`<div class="row" style="justify-content:flex-end">${ctx.edit&&ks.length>1?'<button class="chip" data-a="hideall" data-v="'+ks.join(',')+'">모두 나가기</button>':''}<button class="chip ${ctx.edit?'on':''}" data-a="tedit">${ctx.edit?'완료':'정리'}</button></div>`:'';
 // 가상 캐릭터(체험용)와의 신청·대화: 로그인(서버) 상태에서도 목록에 같이 보이도록 로컬 상태를 따로 읽는다
 const demoReq=()=>{const now=Date.now();st.sentAt=st.sentAt||{};let ch=0;
   Object.keys(st.sent).forEach(id=>{if(st.sent[id]==='wait'&&now-(st.sentAt[id]||0)>3500){st.sent[id]='ok';ch=1}});if(ch)save();
-  const ok=[...new Set([...Object.entries(st.sent).filter(([,x])=>x==='ok').map(([id])=>id),...Object.entries(st.inc).filter(([,x])=>x==='ok').map(([id])=>id)])].filter(id=>U(id)&&!U(id).real);
+  const ok=[...new Set([...Object.entries(st.sent).filter(([,x])=>x==='ok').map(([id])=>id),...Object.entries(st.inc).filter(([,x])=>x==='ok').map(([id])=>id)])].filter(id=>U(id)&&!U(id).real&&!hidK('d:'+id));
   const wt=Object.entries(st.sent).filter(([id,x])=>x==='wait'&&U(id)&&!U(id).real).map(([id])=>id);
   return{ok,wt}};
 const tgl=(on,a,v)=>`<button class="tg ${on?'on':''}" data-a="${a}" ${v?`data-v="${v}"`:''}></button>`;
@@ -888,21 +895,22 @@ function draw0(){
   }else if(V==='reqs'&&SRV()){
     if(!RQ){loadReq().then(()=>{if(V==='reqs')draw()});root.innerHTML=shell('대화','<h2>불러오는 중</h2><div class="pulse"></div>',true,'chat');return}
     const card=(r,u,extra)=>`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","52px")}<div style="flex:1"><b>${u.name}</b>${Object.keys(u.w).length?`<br><span>${sim(m,u)}% 비슷해요</span>`:''}</div></div>${u.text?`<span>${u.text}</span>`:''}${r.message?`<span>"${esc(r.message)}"</span>`:''}${extra}</div>`;
-    const acc=RQ.mt.map(r=>{const u=toR(r);return`<button class="card" data-a="mroom" data-v="${r.match_id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b>${getUn()[r.match_id]?`<span class="tag" style="background:var(--badge);color:var(--on-badge);margin-left:6px">${getUn()[r.match_id]}</span>`:''}<br><span>${r.last_body?esc(r.last_body.slice(0,30)):'대화 열기'}</span></div></div></button>`}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
+    const mtv=RQ.mt.filter(r=>!hidK('m:'+r.match_id));
+    const acc=mtv.map(r=>{const u=toR(r);return accCard('m:'+r.match_id,u,r.last_body?esc(r.last_body.slice(0,30)):'대화 열기','mroom',r.match_id,getUn()[r.match_id]?`<span class="tag" style="background:var(--badge);color:var(--on-badge);margin-left:6px">${getUn()[r.match_id]}</span>`:'')}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
     const inc=RQ.inc.map(r=>card(r,toR(r),`<div class="row"><button class="chip" data-a="srvdeny" data-v="${r.request_id}">거절</button><button class="chip on" data-a="srvacc" data-v="${r.request_id}">수락</button></div>`)).join('')||'<p class="s">받은 신청이 없어요</p>';
     const snt=RQ.rq.filter(r=>r.direction==='out'&&r.status==='pending').map(r=>card(r,toR(r),`<span>답을 기다리는 중</span><div class="row"><button class="chip" data-a="srvcancel" data-v="${r.request_id}">신청 취소</button></div>`)).join('')||'<p class="s">보낸 신청이 없어요</p>';
-    const dm=demoReq(),dAcc=dm.ok.map(id=>{const u=U(id);return`<button class="card" data-a="room1" data-v="${id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b><br><span>대화 열기 · 체험용 캐릭터</span></div></div></button>`}).join('');
+    const dm=demoReq(),dAcc=dm.ok.map(id=>{const u=U(id);return accCard('d:'+id,u,'대화 열기 · 체험용 캐릭터','room1',id)}).join('');
     const dSnt=dm.wt.map(id=>{const u=U(id);return`<div class="card"><b>${u.name}</b><span>답을 기다리는 중 (체험용 자동 응답)</span></div>`}).join('');
-    const accAll=(RQ.mt.length?acc:'')+dAcc||acc,sntAll=(RQ.rq.some(r=>r.direction==='out'&&r.status==='pending')?snt:'')+dSnt||snt;
-    root.innerHTML=shell('대화',`<div class="sec">대화</div>${accAll}<div class="sec">받은 신청</div>${inc}<div class="sec">보낸 신청</div>${sntAll}<p class="s" id="lmsg">${ctx.msg||''}</p>`,true,'chat');
+    const accAll=(mtv.length?acc:'')+dAcc||acc,sntAll=(RQ.rq.some(r=>r.direction==='out'&&r.status==='pending')?snt:'')+dSnt||snt;
+    root.innerHTML=shell('대화',`${editBar([...mtv.map(r=>'m:'+r.match_id),...dm.ok.map(id=>'d:'+id)])}<div class="sec">대화</div>${accAll}<div class="sec">받은 신청</div>${inc}<div class="sec">보낸 신청</div>${sntAll}<p class="s" id="lmsg">${ctx.msg||''}</p>`,true,'chat');
     if(dm.wt.length)timers.push(setTimeout(()=>{if(V==='reqs')draw()},3600));
   }else if(V==='reqs'){
     const inc=INCOMING.map(U).map(u=>{const x=st.inc[u.id];return`<div class="card"><div class="row" style="align-items:center">${CV(u,"lite","52px")}<div style="flex:1"><b>${u.name}</b><br><span>${sim(m,u)}% 비슷해요</span></div></div>
       <span>${u.text}</span>${x?`<span>${x==='ok'?'수락했어요':'거절했어요'}</span>`:`<div class="row"><button class="chip" data-a="deny" data-v="${u.id}">거절</button><button class="chip on" data-a="accept" data-v="${u.id}">수락</button></div>`}</div>`}).join('');
     const snt=Object.entries(st.sent).filter(([id,x])=>x!=='ok').map(([id,x])=>{const u=U(id);return`<div class="card"><b>${u.name}</b><span>답을 기다리는 중 (체험용 자동 응답)</span></div>`}).join('')||'<p class="s">보낸 신청이 없어요</p>';
     const okIds=[...new Set([...Object.entries(st.sent).filter(([,x])=>x==='ok').map(([id])=>id),...Object.entries(st.inc).filter(([,x])=>x==='ok').map(([id])=>id)])];
-    const acc=okIds.map(id=>{const u=U(id);return`<button class="card" data-a="room1" data-v="${id}"><div class="row" style="align-items:center">${CV(u,"lite","44px")}<div style="flex:1"><b>${u.name}</b><br><span>대화 열기</span></div></div></button>`}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
-    root.innerHTML=shell('대화',`<div class="sec">수락된 대화</div>${acc}<div class="sec">받은 신청</div>${inc}<div class="sec">보낸 신청</div>${snt}`,false,'chat');
+    const okV=okIds.filter(id=>!hidK('d:'+id)),acc=okV.map(id=>{const u=U(id);return accCard('d:'+id,u,'대화 열기','room1',id)}).join('')||'<p class="s">수락된 대화가 아직 없어요</p>';
+    root.innerHTML=shell('대화',`${editBar(okV.map(id=>'d:'+id))}<div class="sec">수락된 대화</div>${acc}<div class="sec">받은 신청</div>${inc}<div class="sec">보낸 신청</div>${snt}`,false,'chat');
   }else if(V==='my'){
     const p=pr(),recs=myRecs().slice().reverse().slice(0,20);
     const rl=recs.map(r=>`<div class="rec">${CV(recObj(r),'lite','52px')}<div class="t"><b>${r.name||'이름 없는 감정'}</b>${r.work?` · ${r.work}`:''}<br>${r.text?r.text:Object.keys((r.vec&&r.vec.emotions)||{}).filter(k=>r.vec.emotions[k]>0).join(' · ')}<span>${new Date(r.at).toLocaleDateString('ko-KR')}</span></div></div>`).join('')||'<p class="s">아직 기록이 없어요</p>';
@@ -922,7 +930,8 @@ function draw0(){
     root.innerHTML=shell(ctx.other.name,`<div class="mem">${CV(ctx.other,"lite","56px")}${CV(m,"lite","56px")}</div>
     <div class="msgs" id="ms">${msgsHTML()}</div>
     <div class="row"><input type="text" id="ci" placeholder="메시지" maxlength="1000" autocomplete="off" style="flex:1"><button class="chip on" data-a="send">보내기</button></div>
-    <p class="s" id="lmsg">${ctx.msg||''}</p>`,true);
+    <p class="s" id="lmsg">${ctx.msg||''}</p>
+    <button class="chip" data-a="hide" data-v="m:${ctx.mid}" style="align-self:center">대화방 나가기</button>`,true);
     const ms=$('ms');if(ms)ms.scrollTop=ms.scrollHeight;
   }else if(V==='room'){
     const mem=ctx.mem.map(U);
@@ -930,7 +939,8 @@ function draw0(){
     <div class="demo" style="margin:0">체험용 대화 · 자동 답장이에요</div>
     <div class="msgs" id="ms">${ctx.msgs.map(g=>`<div class="mg ${g.me?'mine':''}">${g.me?'':`<small>${g.n}</small>`}${g.t}</div>`).join('')}</div>
     <div class="row"><input type="text" id="ci" placeholder="메시지" style="flex:1"><button class="chip on" data-a="send">보내기</button></div>
-    <button class="btn g" data-a="meet">만나기로 해요</button>`);
+    <button class="btn g" data-a="meet">만나기로 해요</button>
+    <button class="chip" data-a="hide" data-v="${ctx.mem.map(i=>'d:'+i).join(',')}" style="align-self:center">대화방 나가기</button>`);
     const ms=$('ms');if(ms)ms.scrollTop=ms.scrollHeight;
   }else if(V==='meet'){
     const c=ctx;
@@ -988,10 +998,12 @@ root.addEventListener('click',e=>{
   else if(a==='srvdeny'){b.disabled=true;sb.rpc('respond_request',{p_request:v,p_accept:false}).then(async({error})=>{if(error)throw error;await loadReq();draw()}).catch(er=>{ctx.msg=er.message||String(er);draw()})}
   else if(a==='srvcancel'){b.disabled=true;sb.rpc('cancel_request',{p_request:v}).then(async({error})=>{if(error)throw error;await loadReq();draw()}).catch(er=>{ctx.msg=er.message||String(er);draw()})}
   else if(a==='mroom')openSrvRoom(v);
-  else if(a==='ask'){st.sent[ctx.id]='wait';st.sentAt=st.sentAt||{};st.sentAt[ctx.id]=Date.now();save();draw();const id=ctx.id;timers.push(setTimeout(()=>{st.sent[id]='ok';save();if(V==='user'||V==='reqs')draw()},3500))}
-  else if(a==='accept'){st.inc[v]='ok';save();openRoom([v])}
+  else if(a==='tedit'){ctx.edit=!ctx.edit;draw()}
+  else if(a==='hide'||a==='hideall'){v.split(',').forEach(hideRoom);const wasRoom=V==='room';if(wasRoom){clr();stack=[];ctx={};V='reqs'}draw()}
+  else if(a==='ask'){if(st.hid)delete st.hid['d:'+ctx.id];st.sent[ctx.id]='wait';st.sentAt=st.sentAt||{};st.sentAt[ctx.id]=Date.now();save();draw();const id=ctx.id;timers.push(setTimeout(()=>{st.sent[id]='ok';save();if(V==='user'||V==='reqs')draw()},3500))}
+  else if(a==='accept'){if(st.hid)delete st.hid['d:'+v];st.inc[v]='ok';save();openRoom([v])}
   else if(a==='deny'){st.inc[v]='no';save();draw()}
-  else if(a==='room1')openRoom([v]);
+  else if(a==='room1'){if(st.hid)delete st.hid['d:'+v];save();openRoom([v])}
   else if(a==='send'&&ctx.mid){const i=$('ci'),t=i.value.trim();if(!t||ctx.sending)return;ctx.sending=1;
     sb.rpc('send_message',{p_match:ctx.mid,p_body:t}).then(({error})=>{ctx.sending=0;if(error)throw error;i.value='';ctx.msg='';return loadMsgs()}).catch(er=>{ctx.sending=0;ctx.msg=er.message||String(er);const l=$('lmsg');if(l)l.textContent=ctx.msg})}
   else if(a==='send'){const i=$('ci'),t=i.value.trim();if(!t)return;ctx.msgs.push({me:1,t});const mem=ctx.mem.map(U),u=mem[ctx.msgs.length%mem.length];draw();
